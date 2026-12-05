@@ -30,7 +30,7 @@ header{background:var(--esp);color:#fff;padding:10px max(16px,env(safe-area-inse
 header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1}
 header h1 span{color:var(--man)}
 header .meta{font-size:13px;opacity:.85;text-align:right;white-space:nowrap}
-main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 16px 24px;-webkit-overflow-scrolling:touch}
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 16px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .wrap{max-width:1100px;margin:0 auto}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:none;padding:8px 2px 9px;font-size:13px;font-weight:500;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
@@ -41,8 +41,22 @@ nav button[aria-current=page] svg{stroke:var(--esp);fill:var(--man)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:500;white-space:nowrap;min-height:42px}
 .chip[aria-pressed=true]{background:var(--esp);border-color:var(--esp);color:#fff}
+.cats{position:sticky;top:-14px;z-index:5;background:var(--bg);margin:-14px -16px 12px;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.cats{flex-wrap:wrap;overflow:visible;gap:7px}
+.cats .chip{font-weight:600;padding:8px 14px;min-height:42px}
+.chip.c-cloud[aria-pressed=true]{background:var(--man);border-color:var(--man);color:var(--manInk)}
+.chip.c-noncoffee[aria-pressed=true]{background:#c2407c;border-color:#c2407c}
+.chip.c-matcha[aria-pressed=true]{background:#2f7a46;border-color:#2f7a46}
+.chip.c-liqueur[aria-pressed=true]{background:#a3182b;border-color:#a3182b}
+button,label.btn{touch-action:manipulation}
+.phbox{display:flex;gap:12px;align-items:center;margin-top:8px}
+.phbox img,.phbox .noph{width:96px;height:72px;border-radius:12px;object-fit:cover;background:var(--pan);flex:none;display:grid;place-items:center;font-size:12px;color:var(--sub);text-align:center}
+.thumb{width:44px;height:33px;border-radius:7px;object-fit:cover;flex:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
-.tile{position:relative;border:0;border-radius:16px;background:var(--pan);text-align:left;padding:14px 14px 12px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:transform .08s}
+.tile{position:relative;border:0;border-radius:16px;background:var(--pan);text-align:left;padding:0;min-height:108px;display:flex;flex-direction:column;overflow:hidden;transition:transform .08s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tile .tx{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:13px 13px 11px}
+.tile .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.tile.has-ph .tx{padding-top:9px;gap:4px}
 .tile:active{transform:scale(.96)}
 .tile b{font-size:16px;font-weight:600;line-height:1.2}
 .tile .pr{font-size:20px;font-weight:700;white-space:nowrap}
@@ -50,6 +64,14 @@ nav button[aria-current=page] svg{stroke:var(--esp);fill:var(--man)}
 .tile .q{position:absolute;top:8px;right:8px;background:var(--man);color:var(--manInk);font-weight:700;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-size:15px;padding:0 7px}
 .tile.cat-liq{background:color-mix(in srgb,var(--ber) 13%,var(--pan))}
 .tile.cat-mat{background:color-mix(in srgb,var(--leaf) 13%,var(--pan))}
+.tile.cat-nc{background:color-mix(in srgb,#e85d9a 12%,var(--pan))}
+.grp{margin:0 0 22px}
+.gh{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding:10px 14px;border-radius:12px;font-size:20px;letter-spacing:-.01em;color:#fff;background:var(--esp)}
+.gh small{font-size:13px;font-weight:500;opacity:.8}
+.g-cloud .gh{background:var(--man);color:var(--manInk)}
+.g-noncoffee .gh{background:#c2407c}
+.g-matcha .gh{background:#2f7a46}
+.g-liqueur .gh{background:#a3182b}
 .tile.cat-cld{background:color-mix(in srgb,var(--man) 16%,var(--pan))}
 .cart{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--man);color:var(--manInk);border:0;width:100%;text-align:left;font-weight:600}
 .cart[hidden]{display:none}
@@ -122,7 +144,27 @@ input,select{width:100%;font-size:16px;border:1.5px solid var(--line);border-rad
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:var(--man);font-weight:700;padding:6px}
 .empty{padding:28px 10px;text-align:center;color:var(--sub)}
-@media(min-width:760px){main{padding:20px 24px 28px}.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}}
+.goal{background:var(--esp);color:#fff;border-radius:18px;padding:16px 18px 14px;margin:0 0 12px}
+.goal small{display:block;font-size:13px;color:#e8d6c8}
+.goal strong{display:block;font-size:clamp(22px,6.5vw,30px);line-height:1.1;letter-spacing:-.02em;color:var(--man)}
+.goal.ok strong{color:#7be3a6}
+.gtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.gpct{font-size:clamp(24px,7vw,34px);font-weight:700;white-space:nowrap}
+.track{position:relative;height:24px;border-radius:12px;background:rgba(255,255,255,.15);margin:34px 0 30px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:12px;background:linear-gradient(90deg,#c9892b,var(--man));transition:width .6s ease-out}
+.goal.ok .track i{background:linear-gradient(90deg,var(--man),#4fd18b)}
+.mk{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1px;background:#fff;border-radius:2px}
+.mk span{position:absolute;top:calc(100% + 4px);left:0;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap}
+.mk.gl{background:#7be3a6}
+.mk.gl span{top:auto;bottom:calc(100% + 4px);color:#7be3a6}
+.mk.r span{transform:translateX(-100%)}
+.mk.l span{transform:translateX(-10%)}
+.goal p{margin:0;font-size:15px;color:#f1e4da}
+.cumw{position:relative;height:220px;margin-bottom:6px}
+.cumw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cumw text{font:600 12px Outfit,system-ui,sans-serif;fill:var(--sub);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+@media(min-width:760px){main{padding:20px 24px 28px}.cats{top:-20px;margin:-20px -24px 14px;padding:14px 24px 10px}.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}}
 </style>
 </head>
 <body>
@@ -225,8 +267,8 @@ const MENU0=[
 ['mate','Matcha Espresso','matcha',220,mix(MAT,SHOT)],
 ['rosa','Kape Rosa','liqueur',260,mix({sjam:40,teq:45,milk:220,whip:30},SHOT,SET)],
 ['bail','Kape Bailey','liqueur',260,mix({wc:40,bai:45,milk:220,whip:30,van:10,cocoa:1},SHOT,SET)]];
-const CATS=[['all','All'],['coffee','Coffee'],['cloud','Cloud'],['noncoffee','Non-coffee'],['matcha','Matcha'],['liqueur','Liqueur']];
-const CATCLS={cloud:'cat-cld',matcha:'cat-mat',liqueur:'cat-liq'};
+const CATS=[['coffee','Coffee'],['cloud','Cloud'],['noncoffee','Non-coffee'],['matcha','Matcha'],['liqueur','Tipsy Series']];
+const CATCLS={coffee:'cat-cof',cloud:'cat-cld',noncoffee:'cat-nc',matcha:'cat-mat',liqueur:'cat-liq'};
 const XCATS=['Stock purchase','Rent','Electricity','Water','Supplies','Repairs','Permits & tax','Other'];
 
 function freshData(){
@@ -281,7 +323,7 @@ function costOf(m,d=D){
 }
 
 /* ---------- UI state ---------- */
-let tab='sell',cat='all',cart={},pay='Cash',tendered=0,reportMonth=mkey(new Date());
+let tab='sell',cat='coffee',cart={},pay='Cash',tendered=0,reportMonth=mkey(new Date());
 let undoFn=null,toastT=0;
 function toast(msg,undo){
   $('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').hidden=!undo;$('#toast').hidden=false;
@@ -331,18 +373,26 @@ function renderCart(){
   $('#cartN').textContent=n+(n===1?' item':' items');$('#cartT').textContent=peso(cartTotal());
 }
 function viewSell(){
-  const items=D.menu.filter(m=>m.on&&(cat==='all'||m.cat===cat));
+  const items=D.menu.filter(m=>m.on&&m.cat===cat);
   const banners=[];
   if(!ls)banners.push(`<div class="banner warn"><span>This browser is blocking storage, so sales will be lost when you close it. Open the app in Safari or Chrome, or export often.</span></div>`);
   if(D.sample)banners.push(`<div class="banner"><span>You're looking at sample sales so every screen has something in it. Clear them before your first real customer.</span><button class="btn sm pri" data-act="clearSample">Start fresh</button></div>`);
   const low=lowStock();
   if(low.length)banners.push(`<div class="banner warn"><span><b>Running low:</b> ${low.slice(0,4).map(i=>esc(i.name)).join(', ')}${low.length>4?` and ${low.length-4} more`:''}</span><button class="btn sm ghost" data-go="stock">Restock</button></div>`);
   return `${banners.join('')}
-  <div class="chips" role="toolbar" aria-label="Menu category">${CATS.map(([k,l])=>`<button class="chip" data-cat="${k}" aria-pressed="${cat===k}">${l}</button>`).join('')}</div>
-  <div class="grid">${items.map(m=>{const c=costOf(m),q=cart[m.id]||0;return`<button class="tile ${CATCLS[m.cat]||''}" data-add="${esc(m.id)}" aria-label="Add ${esc(m.name)}">
-    ${q?`<span class="q">${q}</span>`:''}<b>${esc(m.name)}</b>
-    <span><span class="pr">${peso(m.price)}</span><br><span class="mg">${c.missing.length?'cost needs a price':'profit '+peso(m.price-c.cost)}</span></span></button>`}).join('')||'<p class="empty">No drinks in this category. Turn some on under Reports, Menu and prices.</p>'}</div>`;
+  <div class="chips cats" role="toolbar" aria-label="Menu category">${CATS.map(([k,l])=>`<button class="chip c-${k}" data-cat="${k}" aria-pressed="${cat===k}">${l}</button>`).join('')}</div>
+  <div class="grid">${items.map(tile).join('')||empty}</div>`;
 }
+const empty='<p class="empty">No drinks in this category. Turn some on under Reports, Menu and prices.</p>';
+const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+function tile(m){const c=costOf(m),q=cart[m.id]||0,ph=okPhoto(m.photo);return`<button class="tile ${CATCLS[m.cat]||''}${ph?' has-ph':''}" data-add="${esc(m.id)}" aria-label="Add ${esc(m.name)}">
+    ${ph?`<img class="ph" src="${m.photo}" alt="">`:''}${q?`<span class="q">${q}</span>`:''}<span class="tx"><b>${esc(m.name)}</b>
+    <span><span class="pr">${peso(m.price)}</span><br><span class="mg">${c.missing.length?'cost needs a price':'profit '+peso(m.price-c.cost)}</span></span></span></button>`}
+function resizePhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const side=Math.min(img.naturalWidth,img.naturalHeight),S=360,cv=document.createElement('canvas');cv.width=S;cv.height=S*3/4;
+    const sw=side,sh=side*3/4,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.72))};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 function checkoutSheet(){
   const lines=cartLines(),tot=cartTotal();
   if(!lines.length){closeSheet();return}
@@ -380,6 +430,58 @@ function voidSale(id,quiet){
   else toast('Sale removed, stock put back');
 }
 
+/* ---------- BREAK-EVEN GOAL ---------- */
+function openDays(y,mo,from,to){let n=0;for(let d=from;d<=to;d++)if(new Date(y,mo-1,d).getDay()!==0)n++;return n}
+function goalInfo(k){
+  const m=monthStats(k),need=m.overhead+m.billsDue,goal=need+(+D.goal||0);
+  const[y,mo]=k.split('-').map(Number),dim=new Date(y,mo,0).getDate(),now=new Date(),isCur=k===mkey(now);
+  const ppc=m.cups?m.gross/m.cups:75;
+  const daily=[];let cum=0,beDay=null;
+  for(let d=1;d<=dim;d++){const dk=`${k}-${pad(d)}`;cum+=sum(m.s.filter(s=>dkey(new Date(s.ts))===dk),s=>s.total-saleCost(s));daily.push(cum);if(beDay===null&&need>0&&cum>=need)beDay=d}
+  const lastDay=isCur?now.getDate():(k<mkey(now)?dim:0);
+  const daysLeft=isCur?openDays(y,mo,now.getDate(),dim):0;
+  const elapsed=isCur?openDays(y,mo,1,now.getDate()):openDays(y,mo,1,dim);
+  const pace=elapsed?m.gross/elapsed:0,projected=isCur?m.gross+pace*openDays(y,mo,now.getDate()+1,dim):m.gross;
+  return{m,need,goal,have:m.gross,ppc,daysLeft,isCur,beDay,daily,dim,lastDay,projected,y,mo};
+}
+function goalCard(k){
+  const g=goalInfo(k),scale=Math.max(g.goal,g.have)*1.08||1,pct=v=>Math.min(100,Math.max(0,v/scale*100));
+  const left=g.need-g.have,reached=left<=0,cupsLeft=reached?0:Math.ceil(left/g.ppc),goalLeft=g.goal-g.have;
+  const mon=new Date(g.y,g.mo-1,1).toLocaleDateString('en-PH',{month:'short'});
+  const side=p=>p>78?'r':p<12?'l':'';
+  let head,sub;
+  if(!reached){head=`${peso(left)} to break even`;
+    sub=g.isCur&&g.daysLeft?`About ${cupsLeft} more cups. That's ${Math.ceil(cupsLeft/g.daysLeft)} a day for the ${g.daysLeft} open days left.`:`Ended ${cupsLeft} cups short of break-even.`;
+    if(g.isCur&&g.projected>=g.need)sub+=` At this pace you'll make it.`;}
+  else{head=`Broke even${g.beDay?` on ${mon} ${g.beDay}`:''}`;
+    sub=D.goal>0?(goalLeft>0?`${peso(-left)} is your pay so far. ${peso(goalLeft)} more to your goal, about ${Math.ceil(goalLeft/g.ppc)} cups.`:`Goal reached. ${peso(-left)} profit after bills.`):`${peso(-left)} profit after bills so far. Every cup from here is your pay.`}
+  const pb=pct(g.need),pg=pct(g.goal);
+  return `<div class="goal ${reached?'ok':''}">
+   <div class="gtop"><div><small>${monthName(k)} goal</small><strong>${head}</strong></div><div class="gpct" title="Drink profit as a share of what you need to break even">${Math.min(999,Math.round(g.have/(g.need||1)*100))}%</div></div>
+   <div class="track" role="img" aria-label="Drink profit ${peso(g.have)} of ${peso(g.need)} needed to break even"><i style="width:${pct(g.have)}%"></i>
+    <b class="mk ${side(pb)}" style="left:${pb}%"><span>Break-even ${peso(g.need)}</span></b>
+    ${D.goal>0?`<b class="mk gl ${side(pg)}" style="left:${pg}%"><span>Goal ${peso(g.goal)}</span></b>`:''}</div>
+   <p>${sub}${D.goal>0?'':' <span style="opacity:.75">Set a profit goal in Reports, Monthly bills and goal.</span>'}</p></div>`;
+}
+function drawCum(){
+  const el=document.getElementById('cum');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const g=goalInfo(reportMonth),L=6,Rr=10,T=12,B=24,shown=g.daily.slice(0,g.lastDay);
+  const top=Math.max(g.goal,g.need,g.projected,...shown,1)*1.12;
+  const x=d=>L+d/g.dim*(W-L-Rr),y=v=>T+(1-Math.max(0,v)/top)*(H-T-B);
+  let line=`M${x(0)},${y(0)}`;shown.forEach((v,i)=>{line+=` L${x(i+1)},${y(v)}`});
+  const last=shown.length?shown[shown.length-1]:0,lx=x(shown.length),ly=y(last);
+  const hl=(v,cls,lab,col)=>`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-Rr}" y="${y(v)-7}" text-anchor="end" style="fill:${col}">${lab}</text>`;
+  const ticks=[1,10,20,g.dim].map(d=>`<text x="${x(d)}" y="${H-6}" text-anchor="${d===g.dim?'end':'middle'}">${d}</text>`).join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+   <line x1="${L}" x2="${W-Rr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+   ${shown.length?`<path d="${line} L${lx},${y(0)} L${x(0)},${y(0)} Z" fill="color-mix(in srgb,var(--man) 28%,transparent)"/><path d="${line}" fill="none" stroke="var(--esp)" stroke-width="3" stroke-linejoin="round" style="stroke:light-dark(#3b2417,#f5b700)"/>`:''}
+   ${g.isCur&&shown.length?`<line x1="${lx}" y1="${ly}" x2="${x(g.dim)}" y2="${y(g.projected)}" stroke="var(--sub)" stroke-width="2" stroke-dasharray="2 5"/><circle cx="${lx}" cy="${ly}" r="5" fill="var(--man)" stroke="var(--esp)" stroke-width="2"/>`:''}
+   ${hl(g.need,'','Break-even '+peso(g.need),'var(--ber)')}
+   ${D.goal>0?hl(g.goal,'','Goal '+peso(g.goal),'var(--leaf)'):''}
+   ${ticks}</svg>`;
+}
+window.addEventListener('resize',drawCum);
+
 /* ---------- TODAY ---------- */
 function viewToday(){
   const k=dkey(new Date()),t=daySales(k),rev=sum(t,s=>s.total),cost=sum(t,saleCost),cups=sum(t,saleCups);
@@ -390,6 +492,7 @@ function viewToday(){
   <div class="stat"><small>Cups</small><strong>${cups}</strong></div>
   <div class="stat"><small>Drink profit</small><strong style="color:var(--leaf)">${peso(rev-cost)}</strong></div>
   <div class="stat"><small>Avg per sale</small><strong>${peso(t.length?rev/t.length:0)}</strong></div></div>
+  ${goalCard(mkey(new Date()))}
   <div class="btns" style="margin:10px 0 4px"><button class="btn pri" data-act="copyDay">Copy day summary</button></div>
   <div class="cols"><div>
   <h3>Payments</h3>${['Cash','GCash','Card'].map(p=>`<div class="row"><div class="f">${p}</div><div class="num">${peso(byPay[p]||0)}</div></div>`).join('')}
@@ -485,11 +588,15 @@ function viewReports(){
   const fixed=sum(Object.values(D.bills),v=>v),be=m.cups?fixed/(m.gross/m.cups):0;
   return `<div class="btns" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${monthName(k)}</h2>
   <select id="rmonth" style="width:auto" aria-label="Month">${months().map(x=>`<option value="${x}" ${x===k?'selected':''}>${monthName(x)}</option>`).join('')}</select></div>
-  <div class="big" style="margin-top:12px"><div class="stat hero"><small>Profit after costs and bills</small><strong>${peso(m.net)}</strong></div>
+  <div style="margin-top:12px">${goalCard(k)}</div>
+  <div class="big"><div class="stat hero"><small>Profit after costs and bills</small><strong>${peso(m.net)}</strong></div>
   <div class="stat"><small>Sales</small><strong>${peso(m.rev)}</strong></div>
   <div class="stat"><small>Cups sold</small><strong>${m.cups}</strong></div>
   <div class="stat"><small>Cups a day</small><strong>${open?num(m.cups/open):0}</strong></div>
   <div class="stat"><small>Profit per cup</small><strong>${peso(m.cups?m.gross/m.cups:0)}</strong></div></div>
+  <h3>Profit building up to break-even</h3>
+  <div class="cumw" id="cum"></div>
+  <p class="note">The line is your drink profit added up day by day.${reportMonth===mkey(new Date())?' The dotted line shows where this month ends at your current pace.':''}</p>
   <h3>Sales by day</h3>
   <div class="daysw"><div class="days" role="img" aria-label="Daily sales bars">${daily.map(x=>`<div class="${x.dk===today?'today':''}" title="${x.d}: ${peso(x.rev)}"><i style="height:${x.rev/max*100}%"></i>${x.d===1||x.d%5===0?`<em>${x.d}</em>`:''}</div>`).join('')}</div></div>
   <div class="cols"><div>
@@ -511,7 +618,7 @@ function viewReports(){
   <p class="note">CSV files open in Excel or Google Sheets.</p>
   <div class="btns"><button class="btn pri" data-exp="daily">Daily summary</button><button class="btn pri" data-exp="lines">Every sale</button><button class="btn pri" data-exp="drinks">Drinks ranked</button><button class="btn pri" data-exp="expenses">Expenses</button><button class="btn pri" data-exp="stock">Stock count</button></div>
   <h3>Menu and settings</h3>
-  <div class="btns"><button class="btn ghost" data-act="menu">Menu and prices</button><button class="btn ghost" data-act="bills">Monthly bills</button></div>
+  <div class="btns"><button class="btn ghost" data-act="menu">Menu and prices</button><button class="btn ghost" data-act="bills">Monthly bills and goal</button></div>
   <h3>Backup</h3>
   <p class="note">Everything is saved only in this phone's browser. Save a backup file every week so a cleared browser or a lost phone doesn't wipe your records.</p>
   <h3>Two phones</h3>
@@ -533,10 +640,10 @@ function exportCSV(kind){
 function menuSheet(){
   openSheet(`<h2>Menu and prices<button class="btn sm ghost x" data-act="close">Done</button></h2>
   <button class="btn acc wide" data-act="newDrink">+ Add new drink</button>
-  <p class="note">Change a price and it saves. Untick a drink to hide it from the Sell screen. Tap a name to edit, change its recipe or remove it.</p>
-  ${CATS.slice(1).map(([c,l])=>`<h3>${l}</h3>${D.menu.filter(m=>m.cat===c).map(m=>{const co=costOf(m);return`<div class="row">
+  <p class="note">Change a price and it saves. Untick a drink to hide it from the Sell screen. Tap a name to add a photo, change its recipe or remove it.</p>
+  ${CATS.map(([c,l])=>`<h3>${l}</h3>${D.menu.filter(m=>m.cat===c).map(m=>{const co=costOf(m);return`<div class="row">
    <input type="checkbox" data-mon="${esc(m.id)}" ${m.on?'checked':''} style="width:22px;min-height:22px" aria-label="Show ${esc(m.name)}">
-   <button class="f" data-recipe="${esc(m.id)}" style="border:0;background:none;text-align:left;padding:0">${esc(m.name)}<small>${co.missing.length?'needs price: '+co.missing.map(esc).join(', '):'cost '+peso(co.cost)+' · '+Math.round(co.cost/m.price*100)+'% of price'}</small></button>
+   ${okPhoto(m.photo)?`<img class="thumb" src="${m.photo}" alt="">`:''}<button class="f" data-recipe="${esc(m.id)}" style="border:0;background:none;text-align:left;padding:0">${esc(m.name)}<small>${co.missing.length?'needs price: '+co.missing.map(esc).join(', '):'cost '+peso(co.cost)+' · '+Math.round(co.cost/m.price*100)+'% of price'}</small></button>
    <input data-price="${esc(m.id)}" inputmode="decimal" value="${m.price}" style="width:5.5em;text-align:right" aria-label="Price of ${esc(m.name)}"></div>`}).join('')}`).join('')}`);
 }
 let draft=null;
@@ -544,8 +651,12 @@ function recipeSheet(id){
   const isNew=id==='new',m=isNew?draft:D.menu.find(x=>x.id===id);if(!m)return;
   const co=costOf(m);
   openSheet(`<h2>${isNew?'New drink':esc(m.name)}<button class="btn sm ghost x" data-act="menu">Back</button></h2>
+  <label>Photo</label>
+  <div class="phbox">${okPhoto(m.photo)?`<img src="${m.photo}" alt="Photo of ${esc(m.name)}">`:'<span class="noph">No photo yet</span>'}
+   <div class="btns"><label class="btn ghost sm" style="margin:0;color:var(--ink);display:inline-flex;align-items:center">${okPhoto(m.photo)?'Change photo':'Add photo'}<input type="file" id="rphoto" data-for="${isNew?'new':esc(m.id)}" accept="image/*" hidden></label>
+   ${okPhoto(m.photo)?`<button class="btn ghost sm del" data-rmphoto="${isNew?'new':esc(m.id)}">Remove</button>`:''}</div></div>
   <label for="rname">Name</label><input id="rname" value="${esc(m.name)}" placeholder="e.g. Ube Latte" ${isNew?'autofocus':''}>
-  <div class="two"><div><label for="rcat">Category</label><select id="rcat">${CATS.slice(1).map(([c,l])=>`<option value="${c}" ${m.cat===c?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="two"><div><label for="rcat">Category</label><select id="rcat">${CATS.map(([c,l])=>`<option value="${c}" ${m.cat===c?'selected':''}>${l}</option>`).join('')}</select></div>
   <div><label for="rprice">Price (₱)</label><input id="rprice" inputmode="decimal" value="${m.price||''}" placeholder="0"></div></div>
   <h3>Recipe per cup</h3>
   ${Object.entries(m.recipe).map(([k,q])=>{const i=ingById(k);return`<div class="row"><div class="f">${esc(i?i.name:k)}<small>${i&&i.packPrice>0?peso(q*unitCost(i)):'no price yet'}</small></div><input data-rq="${esc(k)}" inputmode="decimal" value="${q}" style="width:5.5em;text-align:right" aria-label="Amount of ${esc(i?i.name:k)}"><span class="note" style="width:3.5em">${esc(i?i.unit:'')}</span></div>`}).join('')||'<p class="note">No ingredients yet.</p>'}
@@ -560,9 +671,10 @@ function readRecipeForm(m){
   const nm=$('#rname').value.trim(),pr=val('#rprice');m.name=nm||m.name;m.cat=$('#rcat').value;if(pr>0)m.price=pr;m.recipe=r;
 }
 function billsSheet(){
-  openSheet(`<h2>Monthly bills<button class="btn sm ghost x" data-act="close">Close</button></h2>
+  openSheet(`<h2>Monthly bills and goal<button class="btn sm ghost x" data-act="close">Close</button></h2>
   <p class="note">These are counted in the month's profit until you log them as paid under Expenses.</p>
   ${Object.entries(D.bills).map(([c,v])=>`<label for="bill-${esc(c)}">${esc(c)} (₱)</label><input id="bill-${esc(c)}" data-bill="${esc(c)}" inputmode="decimal" value="${v}">`).join('')}
+  <label for="goalIn">Monthly profit goal after bills (₱)</label><input id="goalIn" inputmode="decimal" value="${D.goal||''}" placeholder="e.g. 20000, or leave empty for break-even only">
   <button class="btn pri wide" style="margin-top:14px" data-act="saveBills">Save</button>`);
 }
 
@@ -571,7 +683,7 @@ const VIEWS={sell:viewSell,today:viewToday,stock:viewStock,spend:viewSpend,repor
 function render(){
   $('#view').innerHTML=VIEWS[tab]();
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');
-  header();renderCart();
+  header();renderCart();drawCum();
 }
 function go(t){tab=t;$('#main').scrollTop=0;render()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)});
@@ -609,6 +721,7 @@ document.addEventListener('click',e=>{
   if(ds.delingask){const i=ingById(ds.delingask);if(!i)return;const used=D.menu.filter(m=>i.id in m.recipe);
     openSheet(`<h2>Remove ${esc(i.name)}?</h2><p>${used.length?`It will also come out of the recipe for ${used.map(m=>esc(m.name)).join(', ')}.`:'No drink uses it.'} Past sales are not changed.</p><div class="btns"><button class="btn ghost" data-ing="${esc(i.id)}">Keep it</button><button class="btn pri" style="background:var(--ber)" data-deling="${esc(i.id)}">Remove</button></div>`);return}
   if(ds.deling){const ix=D.ing.findIndex(x=>x.id===ds.deling);if(ix<0)return;const[i]=D.ing.splice(ix,1);for(const m of D.menu)delete m.recipe[i.id];save();closeSheet();render();toast(i.name+' removed');return}
+  if(ds.rmphoto){const id=ds.rmphoto,m=id==='new'?draft:D.menu.find(x=>x.id===id);if(!m)return;readRecipeForm(m);delete m.photo;if(id!=='new')save();recipeSheet(id);render();return}
   if(ds.deldrinkask){const m=D.menu.find(x=>x.id===ds.deldrinkask);if(!m)return;
     openSheet(`<h2>Remove ${esc(m.name)}?</h2><p>It disappears from the menu. Past sales of it stay in your reports. To hide it for a while instead, untick it in Menu and prices.</p><div class="btns"><button class="btn ghost" data-recipe="${esc(m.id)}">Keep it</button><button class="btn pri" style="background:var(--ber)" data-deldrink="${esc(m.id)}">Remove</button></div>`);return}
   if(ds.deldrink){const ix=D.menu.findIndex(x=>x.id===ds.deldrink);if(ix<0)return;const[m]=D.menu.splice(ix,1);delete cart[m.id];save();render();menuSheet();toast(m.name+' removed from the menu');return}
@@ -622,12 +735,12 @@ document.addEventListener('click',e=>{
     case'restockCopy':copyText('Kape\'tbahay restock list\n'+restockList().map(r=>`• ${r.i.name}: ${r.packs} × ${r.i.packLabel}${r.cost?' (~'+peso(r.cost)+')':''}`).join('\n'),'Restock list');break;
     case'addExp':{const a=val('#xamt');if(!(a>0)){toast('Enter an amount');break}D.exp.push({id:uid(),ts:Date.now(),cat:xcat,amount:a,note:$('#xnote').value.trim()});save();render();toast(`${peso(a)} added to ${xcat}`);break}
     case'menu':draft=null;menuSheet();break;
-    case'newDrink':draft={id:'m'+uid(),name:'',cat:cat==='all'?'coffee':cat,price:0,recipe:{beans:18.5,milk:200,cup16:1,straw:1,ice:1},on:true};for(const k in draft.recipe)if(!ingById(k))delete draft.recipe[k];recipeSheet('new');break;
+    case'newDrink':draft={id:'m'+uid(),name:'',cat,price:0,recipe:{beans:18.5,milk:200,cup16:1,straw:1,ice:1},on:true};for(const k in draft.recipe)if(!ingById(k))delete draft.recipe[k];recipeSheet('new');break;
     case'newIng':newIngSheet();break;
     case'createIng':{const name=$('#nin').value.trim(),ps=val('#nips');if(!name){toast('Give it a name');break}if(!(ps>0)){toast('Enter the pack size');break}
       D.ing.push({id:'i'+uid(),name,unit:$('#niu').value,packSize:ps,packPrice:val('#nipp')||0,packLabel:$('#nipl').value.trim()||'pack',onHand:val('#nioh')||0,low:val('#nilow')||0});save();closeSheet();render();toast(name+' added');break}
     case'bills':billsSheet();break;
-    case'saveBills':for(const inp of document.querySelectorAll('[data-bill]')){const v=parseFloat(inp.value);if(v>=0)D.bills[inp.dataset.bill]=v}save();closeSheet();render();toast('Bills saved');break;
+    case'saveBills':for(const inp of document.querySelectorAll('[data-bill]')){const v=parseFloat(inp.value);if(v>=0)D.bills[inp.dataset.bill]=v}const gv=parseFloat($('#goalIn').value);D.goal=gv>0?gv:0;save();closeSheet();render();toast('Bills and goal saved');break;
     case'backup':saveFile(`kapetbahay-backup-${dkey(new Date())}.json`,JSON.stringify(D));break;
     case'wipe':openSheet(`<h2>Erase everything?</h2><p>This deletes every sale, expense and stock count on this phone. Save a backup first if you might need it.</p><div class="btns"><button class="btn ghost" data-act="close">Keep my data</button><button class="btn pri" style="background:var(--ber)" data-act="wipeYes">Erase all</button></div>`);break;
     case'wipeYes':D=freshData();save();cart={};closeSheet();render();toast('All data erased');break;
@@ -642,6 +755,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='rmonth'){reportMonth=t.value;render()}
+  if(t.id==='rphoto'&&t.files[0]){const id=t.dataset.for,m=id==='new'?draft:D.menu.find(x=>x.id===id);if(!m)return;
+    resizePhoto(t.files[0]).then(url=>{readRecipeForm(m);m.photo=url;if(id!=='new')save();recipeSheet(id);render();toast('Photo added')}).catch(()=>toast("Couldn't read that photo, try a JPG or PNG"))}
   if(t.id==='radd'&&t.value){const id=t.dataset.addto,m=id==='new'?draft:D.menu.find(x=>x.id===id);if(m){readRecipeForm(m);m.recipe[t.value]=m.recipe[t.value]||1;recipeSheet(id)}}
   if(t.id==='merge'&&t.files[0]){t.files[0].text().then(txt=>{const d=JSON.parse(txt);if(!d||!Array.isArray(d.sales))throw 0;const hs=new Set(D.sales.map(x=>x.id)),hx=new Set(D.exp.map(x=>x.id));let ns=0,nx=0;
     for(const x of d.sales)if(!hs.has(x.id)){applyStock(x,-1);D.sales.push(x);ns++}
