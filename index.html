@@ -149,6 +149,12 @@ input,select{width:100%;font-size:16px;border:1.5px solid var(--line);border-rad
 .wrow.tot{border-bottom:0;font-weight:700}
 .line{border-bottom:1px solid var(--line);padding-bottom:10px}
 .adds{display:flex;flex-wrap:wrap;gap:6px}
+.adds:has(.addsel){display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.addsel{display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:12px;padding:5px 4px 2px 10px;font-size:13px;font-weight:600;margin:0;color:var(--sub)}
+.addsel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addsel select{width:100%;min-height:34px;padding:2px 0;border:0;background:transparent;font-weight:700;font-size:16px;color:var(--ink)}
+.addsel.on{background:var(--man);border-color:var(--man);color:var(--manInk)}
+.addsel.on select{color:var(--manInk)}
 .addb{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;min-height:38px;font-size:14px;font-weight:600;touch-action:manipulation}
 .addb[aria-pressed=true]{background:var(--man);border-color:var(--man);color:var(--manInk)}
 .addn{font-size:13px;font-weight:700;color:light-dark(#8a5a00,#f5b700)}
@@ -289,9 +295,20 @@ const MENU0=[
 ['rosa','Kape Rosa','liqueur',260,mix({sjam:40,teq:45,milk:220,whip:30},SHOT,SET)],
 ['bail','Kape Bailey','liqueur',260,mix({wc:40,bai:45,milk:220,whip:30,van:10,cocoa:1},SHOT,SET)]];
 // add-ons: [id, name, price, recipe, for ('coffee' = drinks with espresso, 'all'), group (only one per group)]
-const ADD0=[['shot1','+1 shot',40,{beans:18.5},'coffee','shot'],['shot2','+2 shots',60,{beans:18.5},'coffee','shot'],
-['xbai','+Baileys',80,{bai:30},'all',''],['xteq','+Tequila Rose',80,{teq:30},'all','']];
-const addDefaults=()=>ADD0.map(([id,name,price,recipe,on,grp])=>({id,name,price,recipe:{...recipe},for:on,grp,on:true}));
+// add-ons are counted in shots. pair:true = espresso: priced and pulled as doubles (price = 1 shot, price2 = 2 shots)
+const ADD0=[{id:'xshot',name:'Espresso',price:40,price2:60,pair:true,recipe:{beans:18.5},for:'coffee',max:4},
+ {id:'xbai',name:'Baileys',price:80,recipe:{bai:30},for:'all',max:4},{id:'xteq',name:'Tequila Rose',price:80,recipe:{teq:30},for:'all',max:4}];
+const addDefaults=()=>ADD0.map(a=>({...a,recipe:{...a.recipe},on:true}));
+function migrateAddons(){
+  if(!Array.isArray(D.addons)){D.addons=addDefaults();return true}
+  if(!D.addons.some(a=>a.grp==='shot'||a.id==='shot1'||a.id==='shot2'||a.name==='+Baileys'))return false;
+  const s1=D.addons.find(a=>a.id==='shot1'),s2=D.addons.find(a=>a.id==='shot2');
+  const out=[{...ADD0[0],recipe:{...(s1?s1.recipe:ADD0[0].recipe)},price:s1?s1.price:40,price2:s2?s2.price:60,on:s1?s1.on!==false:true}];
+  for(const a of D.addons){if(a.id==='shot1'||a.id==='shot2'||a.grp==='shot')continue;out.push({id:a.id,name:String(a.name).replace(/^\+\s*/,''),price:a.price,recipe:a.recipe||{},for:a.for||'all',max:4,on:a.on!==false})}
+  D.addons=out;return true}
+const addPrice=(a,n)=>a.pair?Math.floor(n/2)*(a.price2??a.price*2)+(n%2)*a.price:n*a.price;
+const addRecipe=(a,n)=>{const r={},mult=a.pair?Math.ceil(n/2):n;for(const k in a.recipe)r[k]=Math.round(a.recipe[k]*mult*100)/100;return r};
+const addLabel=(a,n)=>`+${n} ${a.name}${a.name==='Espresso'||/shot/i.test(a.name)?'':''} shot${n>1?'s':''}`;
 const CATS=[['coffee','Coffee'],['cloud','Cloud'],['noncoffee','Non-coffee'],['matcha','Matcha'],['liqueur','Tipsy Series']];
 const CATCLS={coffee:'cat-cof',cloud:'cat-cld',noncoffee:'cat-nc',matcha:'cat-mat',liqueur:'cat-liq'};
 const XCATS=['Stock purchase','Rent','Electricity','Water','Supplies','Repairs','Permits & tax','Other'];
@@ -335,7 +352,7 @@ function load(){
   let raw=null;try{raw=ls&&ls.getItem(KEY)}catch(e){}
   if(raw){try{D=JSON.parse(raw)}catch(e){D=null}}
   if(!D||!D.menu){D=seed(freshData());save()}
-  if(!Array.isArray(D.addons)){D.addons=addDefaults();save()}
+  if(migrateAddons())save();
   if(!Array.isArray(D.waste)){D.waste=[];save()}
 }
 function save(){try{ls&&ls.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone, storage is full or blocked')}}
@@ -350,7 +367,7 @@ function costOf(m,d=D){
 }
 
 /* ---------- UI state ---------- */
-let tab='sell',cat='coffee',cart=[],pay='Cash',tendered=0,splitCash=0,splitRest='GCash',laterMode=false,laterName='',settleId=null,reportMonth=mkey(new Date());
+let tab='sell',cat='coffee',cart=[],pay='Cash',tendered=0,splitCash=0,splitRest='GCash',laterMode=false,laterName='',laterDown=0,laterMethod='Cash',settleId=null,reportMonth=mkey(new Date());
 let undoFn=null,toastT=0;
 function toast(msg,undo){
   $('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').hidden=!undo;$('#toast').hidden=false;
@@ -375,8 +392,13 @@ const csvCell=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/
 const toCSV=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\n');
 
 /* ---------- derived numbers ---------- */
-const payParts=s=>s.unpaid?{}:s.payments&&typeof s.payments==='object'?s.payments:{[s.pay]:s.total};
-const payText=s=>s.unpaid?'Unpaid'+(s.customer?' · '+s.customer:''):(s.payments?Object.entries(s.payments).map(([k,v])=>`${k} ${peso(v)}`).join(' + '):s.pay)+(s.paidTs?' · paid later'+(s.customer?' by '+s.customer:''):'');
+const receipts=s=>Array.isArray(s.receipts)?s.receipts:(s.unpaid?[]:Object.entries(s.payments&&typeof s.payments==='object'?s.payments:{[s.pay]:s.total}).map(([m,a])=>({ts:s.paidTs||s.ts,m,a})));
+const paidSoFar=s=>Math.round(sum(receipts(s),r=>r.a)*100)/100;
+const balance=s=>s.unpaid?Math.round((s.total-paidSoFar(s))*100)/100:0;
+const payParts=s=>{const o={};for(const r of receipts(s))o[r.m]=Math.round(((o[r.m]||0)+r.a)*100)/100;return o};
+function receivedOn(k){const o={};for(const s of D.sales)for(const r of receipts(s))if(dkey(new Date(r.ts))===k)o[r.m]=(o[r.m]||0)+r.a;return o}
+const partsText=s=>Object.entries(payParts(s)).map(([k,v])=>`${k} ${peso(v)}`).join(' + ');
+const payText=s=>s.unpaid?'Unpaid'+(s.customer?' · '+s.customer:'')+(paidSoFar(s)?` · paid ${partsText(s)}, balance ${peso(balance(s))}`:''):(s.receipts||s.payments?partsText(s):s.pay)+(s.paidTs?' · paid later'+(s.customer?' by '+s.customer:''):'');
 const unpaidList=()=>D.sales.filter(s=>s.unpaid).sort((a,b)=>a.ts-b.ts);
 const paidOn=k=>D.sales.filter(s=>!s.unpaid&&dkey(new Date(s.paidTs||s.ts))===k);
 function ago(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<60)return m<=1?'just now':m+' min ago';const h=Math.round(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
@@ -387,7 +409,7 @@ function daySales(k){return D.sales.filter(s=>dkey(new Date(s.ts))===k)}
 function monthSales(k){return D.sales.filter(s=>mkey(new Date(s.ts))===k)}
 function monthExp(k){return D.exp.filter(e=>mkey(new Date(e.ts))===k)}
 const itemLabel=i=>i.name+(i.adds&&i.adds.length?' ('+i.adds.map(a=>a.name).join(' ')+')':'');
-function topAdds(sales){const m={};for(const s of sales)for(const i of s.items)for(const a of i.adds||[]){const r=m[a.name]||(m[a.name]={name:a.name,qty:0,rev:0,cost:0});r.qty+=i.qty;r.rev+=a.price*i.qty;r.cost+=a.cost*i.qty}return Object.values(m).sort((a,b)=>b.qty-a.qty)}
+function topAdds(sales){const m={};for(const s of sales)for(const i of s.items)for(const a of i.adds||[]){const lg=/^\+(\d) shots?$/.exec(a.name||''),base=a.base||(lg?'Espresso':String(a.name).replace(/^\+\s*/,'')),n=a.n||(lg?+lg[1]:1),key=base+' shots',r=m[key]||(m[key]={name:key,qty:0,rev:0,cost:0});r.qty+=n*i.qty;r.rev+=a.price*i.qty;r.cost+=a.cost*i.qty}return Object.values(m).sort((a,b)=>b.qty-a.qty)}
 function topItems(sales){const m={};for(const s of sales)for(const i of s.items){const r=m[i.name]||(m[i.name]={name:i.name,qty:0,rev:0,cost:0});r.qty+=i.qty;r.rev+=i.price*i.qty;r.cost+=i.cost*i.qty}return Object.values(m).sort((a,b)=>b.qty-a.qty)}
 function lowStock(){return D.ing.filter(i=>i.onHand<=i.low)}
 
@@ -405,10 +427,13 @@ function header(){
 const addById=id=>(D.addons||[]).find(a=>a.id===id);
 const hasShot=m=>!!(m&&m.recipe&&m.recipe.beans);
 const addsFor=m=>(D.addons||[]).filter(a=>a.on&&(a.for==='all'||(a.for==='coffee'&&hasShot(m))));
-function addCost(a){let c=0;for(const k in a.recipe){const i=ingById(k);if(i&&i.packPrice>0)c+=a.recipe[k]*unitCost(i)}return Math.round(c*100)/100}
-function cartLines(){return cart.map((l,ix)=>({ix,m:D.menu.find(x=>x.id===l.mid),q:l.qty,adds:l.adds.map(addById).filter(Boolean)})).filter(l=>l.m&&l.q>0).map(l=>({...l,unit:l.m.price+sum(l.adds,a=>a.price)}))}
+function recipeCost(r){let c=0;for(const k in r){const i=ingById(k);if(i&&i.packPrice>0)c+=r[k]*unitCost(i)}return Math.round(c*100)/100}
+const addCost=(a,n=1)=>recipeCost(addRecipe(a,n));
+const lineAdds=l=>Object.entries(l.adds||{}).filter(([,n])=>n>0).map(([id,n])=>({a:addById(id),n})).filter(x=>x.a);
+function cartLines(){return cart.map((l,ix)=>({ix,m:D.menu.find(x=>x.id===l.mid),q:l.qty,adds:lineAdds(l)})).filter(l=>l.m&&l.q>0).map(l=>({...l,unit:l.m.price+sum(l.adds,x=>addPrice(x.a,x.n))}))}
 function cartTotal(){return sum(cartLines(),l=>l.unit*l.q)}
-const sameAdds=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const addKey=o=>Object.entries(o||{}).filter(([,n])=>n>0).sort().map(([k,n])=>k+n).join(',');
+const sameAdds=(a,b)=>addKey(a)===addKey(b);
 function mergeCart(){const out=[];for(const l of cart){if(l.qty<=0)continue;const o=out.find(x=>x.mid===l.mid&&sameAdds(x.adds,l.adds));if(o)o.qty+=l.qty;else out.push(l)}cart=out}
 function renderCart(){
   const n=sum(cartLines(),l=>l.q);
@@ -442,14 +467,18 @@ function checkoutSheet(){
   if(!lines.length){closeSheet();return}
   const ch=tendered-tot;
   openSheet(`<h2>Charge ${peso(tot)}<button class="btn sm ghost x" data-act="close">Close</button></h2>
-  ${lines.map(l=>{const av=addsFor(l.m);return`<div class="line"><div class="row" style="border:0;padding-bottom:4px"><div class="f">${esc(l.m.name)}${l.adds.length?` <span class="addn">${l.adds.map(a=>esc(a.name)).join(' ')}</span>`:''}<small>${peso(l.unit)} each</small></div>
+  ${lines.map(l=>{const av=addsFor(l.m),cur=cart[l.ix].adds||{};return`<div class="line"><div class="row" style="border:0;padding-bottom:4px"><div class="f">${esc(l.m.name)}${l.adds.length?` <span class="addn">${l.adds.map(x=>esc(addLabel(x.a,x.n))).join(' ')}</span>`:''}<small>${peso(l.unit)} each</small></div>
     <div class="qty"><button data-dec="${l.ix}" aria-label="One less">−</button><span>${l.q}</span><button data-inc="${l.ix}" aria-label="One more">+</button></div>
     <div class="num" style="width:5em">${peso(l.unit*l.q)}</div></div>
-    ${av.length?`<div class="adds">${av.map(a=>`<button class="addb" data-addon="${esc(a.id)}" data-line="${l.ix}" aria-pressed="${l.adds.some(x=>x.id===a.id)}">${esc(a.name)} ${peso(a.price)}</button>`).join('')}</div>${l.q>1?'<p class="note" style="margin:4px 0 0">Tapping an add-on applies it to one cup of this drink.</p>':''}`:''}</div>`}).join('')}
+    ${av.length?`<p class="note" style="margin:0 0 4px">Extra shots</p><div class="adds">${av.map(a=>{const n=cur[a.id]||0;return`<label class="addsel${n?' on':''}"><span>${esc(a.name)}</span><select data-addsel="${esc(a.id)}" data-line="${l.ix}" aria-label="Extra ${esc(a.name)} shots">${Array.from({length:(a.max||4)+1},(_,k)=>`<option value="${k}" ${k===n?'selected':''}>${k?`${k} · ${peso(addPrice(a,k))}`:'None'}</option>`).join('')}</select></label>`}).join('')}</div>${l.q>1?'<p class="note" style="margin:4px 0 0">Choosing extra shots applies to one cup of this drink.</p>':''}`:''}</div>`}).join('')}
   ${laterMode?`<div class="splitbox" style="margin-top:14px"><label for="lname">Customer name or note</label>
    <input id="lname" value="${esc(laterName)}" placeholder="e.g. Ate Joy, table 2" autofocus>
-   <p class="note" style="margin:8px 0 0">The drinks are made and taken out of stock now. You'll find this order under Today, Unpaid orders, and mark it paid when they pay.</p></div>
-  <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="laterBack">Back</button><button class="btn pri" style="flex:1;font-size:17px" data-act="saveLater">Save as unpaid · ${peso(tot)}</button></div>`
+   <label for="ldown">Paid now (optional, for a partial payment)</label>
+   <input id="ldown" class="amt" inputmode="decimal" value="${laterDown||''}" placeholder="0">
+   ${laterDown>0?`<div class="pay" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px">${['Cash','GCash','Card'].map(p=>`<button data-ldm="${p}" aria-pressed="${laterMethod===p}">${p}</button>`).join('')}</div>`:''}
+   <div class="change"><span>Balance to collect</span><b id="lbal" class="neg">${peso(Math.max(0,tot-(laterDown||0)))}</b></div>
+   <p class="note" style="margin:0">The drinks are made and taken out of stock now. You'll find this order under Today, Unpaid orders, and mark it paid when they pay the rest.</p></div>
+  <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="laterBack">Back</button><button class="btn pri" style="flex:1;font-size:17px" data-act="saveLater">${laterDown>0?'Save · balance '+peso(tot-laterDown):'Save as unpaid · '+peso(tot)}</button></div>`
   :`${payBlock(tot)}
   <div class="btns"><button class="btn ghost" data-act="clearCart">Clear order</button><button class="btn ghost" data-act="payLater">Pay later</button><button class="btn acc" style="flex:1;font-size:18px" data-act="complete">Complete · ${peso(tot)}</button></div>`}`);
 }
@@ -469,8 +498,8 @@ function completeSale(){
   const lines=cartLines();if(!lines.length)return;
   const tot=cartTotal();
   if(!payOk(tot))return;
-  const sale={id:uid(),ts:Date.now(),items:lines.map(l=>{const it={mid:l.m.id,name:l.m.name,qty:l.q,price:l.unit,cost:Math.round((costOf(l.m).cost+sum(l.adds,addCost))*100)/100};
-    if(l.adds.length)it.adds=l.adds.map(a=>({id:a.id,name:a.name,price:a.price,cost:addCost(a),recipe:{...a.recipe}}));return it}),total:tot,pay};
+  const sale={id:uid(),ts:Date.now(),items:lines.map(l=>{const it={mid:l.m.id,name:l.m.name,qty:l.q,price:l.unit,cost:Math.round((costOf(l.m).cost+sum(l.adds,x=>addCost(x.a,x.n)))*100)/100};
+    if(l.adds.length)it.adds=l.adds.map(x=>({id:x.a.id,name:addLabel(x.a,x.n),base:x.a.name,n:x.n,price:addPrice(x.a,x.n),cost:addCost(x.a,x.n),recipe:addRecipe(x.a,x.n)}));return it}),total:tot,pay};
   setPay(sale,tot);
   applyStock(sale,-1);D.sales.push(sale);save();
   cart=[];resetPay();closeSheet();render();
@@ -483,29 +512,38 @@ function payOk(tot){
 function setPay(sale,tot){sale.pay=pay;delete sale.payments;delete sale.tendered;
   if(pay==='Cash'&&tendered)sale.tendered=tendered;
   if(pay==='Split'){const c=Math.round(splitCash*100)/100;sale.payments={Cash:c,[splitRest]:Math.round((tot-c)*100)/100}}}
-function resetPay(){tendered=0;splitCash=0;pay='Cash';laterMode=false;laterName='';settleId=null}
+function resetPay(){tendered=0;splitCash=0;pay='Cash';laterMode=false;laterName='';laterDown=0;laterMethod='Cash';settleId=null}
 const repaint=()=>settleId?settleSheet():checkoutSheet();
-const curTotal=()=>{if(settleId){const s=D.sales.find(x=>x.id===settleId);return s?s.total:0}return cartTotal()};
+const curTotal=()=>{if(settleId){const s=D.sales.find(x=>x.id===settleId);return s?balance(s):0}return cartTotal()};
 function saveLater(){
-  const lines=cartLines();if(!lines.length)return;const tot=cartTotal(),name=($('#lname')?.value||'').trim();
-  const sale={id:uid(),ts:Date.now(),items:lines.map(l=>{const it={mid:l.m.id,name:l.m.name,qty:l.q,price:l.unit,cost:Math.round((costOf(l.m).cost+sum(l.adds,addCost))*100)/100};
-    if(l.adds.length)it.adds=l.adds.map(a=>({id:a.id,name:a.name,price:a.price,cost:addCost(a),recipe:{...a.recipe}}));return it}),total:tot,pay:'Unpaid',unpaid:true};
+  const lines=cartLines();if(!lines.length)return;const tot=cartTotal(),name=($('#lname')?.value||'').trim(),down=Math.round((parseFloat($('#ldown')?.value)||0)*100)/100;
+  if(down<0){toast('Paid now cannot be negative');return}
+  if(down>=tot){toast('That covers the whole order. Go back and use Complete instead.');return}
+  const sale={id:uid(),ts:Date.now(),items:lines.map(l=>{const it={mid:l.m.id,name:l.m.name,qty:l.q,price:l.unit,cost:Math.round((costOf(l.m).cost+sum(l.adds,x=>addCost(x.a,x.n)))*100)/100};
+    if(l.adds.length)it.adds=l.adds.map(x=>({id:x.a.id,name:addLabel(x.a,x.n),base:x.a.name,n:x.n,price:addPrice(x.a,x.n),cost:addCost(x.a,x.n),recipe:addRecipe(x.a,x.n)}));return it}),total:tot,pay:'Unpaid',unpaid:true};
   if(name)sale.customer=name;
+  if(down>0)sale.receipts=[{ts:Date.now(),m:laterMethod,a:down}];
   applyStock(sale,-1);D.sales.push(sale);save();cart=[];resetPay();closeSheet();render();
-  toast(`Unpaid order ${peso(tot)} saved${name?' for '+name:''}`,()=>{voidSale(sale.id,true)});
+  toast(down>0?`Saved${name?' for '+name:''}: paid ${peso(down)}, balance ${peso(tot-down)}`:`Unpaid order ${peso(tot)} saved${name?' for '+name:''}`,()=>{voidSale(sale.id,true)});
 }
 function settleSheet(){
   const s=D.sales.find(x=>x.id===settleId);if(!s){closeSheet();settleId=null;return}
-  openSheet(`<h2>Mark paid · ${peso(s.total)}<button class="btn sm ghost x" data-act="close">Close</button></h2>
+  const bal=balance(s),prev=receipts(s);
+  openSheet(`<h2>Mark paid · ${peso(bal)}<button class="btn sm ghost x" data-act="close">Close</button></h2>
   <p style="margin:0 0 6px"><b>${esc(s.customer||'No name')}</b><br><span class="note">Ordered ${new Date(s.ts).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}, ${tm(s.ts)} · ${ago(s.ts)}</span></p>
   ${s.items.map(i=>`<div class="row"><div class="f">${i.qty>1?i.qty+'× ':''}${esc(itemLabel(i))}</div><div class="num">${peso(i.price*i.qty)}</div></div>`).join('')}
-  ${payBlock(s.total)}
-  <div class="btns"><button class="btn ghost" data-act="close">Not yet</button><button class="btn acc" style="flex:1;font-size:18px" data-act="settle">Paid · ${peso(s.total)}</button></div>`);
+  <div class="row"><div class="f"><b>Order total</b></div><div class="num"><b>${peso(s.total)}</b></div></div>
+  ${prev.map(r=>`<div class="row"><div class="f">Already paid<small>${esc(r.m)} · ${new Date(r.ts).toLocaleDateString('en-PH',{month:'short',day:'numeric'})}, ${tm(r.ts)}</small></div><div class="num" style="color:var(--leaf)">−${peso(r.a)}</div></div>`).join('')}
+  ${prev.length?`<div class="row"><div class="f"><b>Balance</b></div><div class="num"><b>${peso(bal)}</b></div></div>`:''}
+  ${payBlock(bal)}
+  <div class="btns"><button class="btn ghost" data-act="close">Not yet</button><button class="btn acc" style="flex:1;font-size:18px" data-act="settle">Paid · ${peso(bal)}</button></div>`);
 }
 function settle(){
-  const s=D.sales.find(x=>x.id===settleId);if(!s)return;if(!payOk(s.total))return;
-  delete s.unpaid;s.paidTs=Date.now();setPay(s,s.total);save();
-  const t=s.total,ch=s.tendered?s.tendered-t:0;resetPay();closeSheet();render();
+  const s=D.sales.find(x=>x.id===settleId);if(!s)return;const bal=balance(s);if(!payOk(bal))return;
+  const now=Date.now(),fin=pay==='Split'?[{ts:now,m:'Cash',a:Math.round(splitCash*100)/100},{ts:now,m:splitRest,a:Math.round((bal-splitCash)*100)/100}]:[{ts:now,m:pay,a:bal}];
+  s.receipts=[...receipts(s),...fin];delete s.unpaid;s.paidTs=now;s.payments=payParts(s);const ks=Object.keys(s.payments);s.pay=ks.length>1?'Split':ks[0];
+  delete s.tendered;if(pay==='Cash'&&tendered)s.tendered=tendered;save();
+  const t=bal,ch=s.tendered?s.tendered-t:0;resetPay();closeSheet();render();
   toast(`${s.customer||'Order'} paid ${peso(t)}${ch?' · change '+peso(ch):''}`);
 }
 function applyStock(sale,dir){
@@ -575,12 +613,13 @@ window.addEventListener('resize',drawCum);
 /* ---------- TODAY ---------- */
 function viewToday(){
   const k=dkey(new Date()),t=daySales(k),rev=sum(t,s=>s.total),cost=sum(t,saleCost),cups=sum(t,saleCups);
-  const byPay=paidOn(k).reduce(addPay,{}),un=unpaidList(),unTot=sum(un,s=>s.total);
+  const byPay=receivedOn(k),un=unpaidList(),unTot=sum(un,balance);
   const top=topItems(t).slice(0,5);
   return `<h2>Today</h2>
   ${un.length?`<section class="unpaid"><h3>Unpaid orders · ${peso(unTot)}</h3>
    ${un.map(s=>`<div class="row"><div class="f"><b>${esc(s.customer||'No name')}</b> ${s.ts<Date.now()-864e5?'<span class="tag">Over a day</span>':''}<small>${s.items.map(i=>`${i.qty>1?i.qty+'× ':''}${esc(itemLabel(i))}`).join(', ')}</small><small>${new Date(s.ts).toLocaleDateString('en-PH',{month:'short',day:'numeric'})}, ${tm(s.ts)} · ${ago(s.ts)}</small></div>
-   <div class="num"><b>${peso(s.total)}</b></div><button class="btn sm acc" data-settle="${esc(s.id)}">Mark paid</button></div>`).join('')}</section>`:''}
+   <div class="num"><b>${peso(balance(s))}</b>${paidSoFar(s)?`<br><small class="note">of ${peso(s.total)}</small>`:''}</div><button class="btn sm acc" data-settle="${esc(s.id)}">Mark paid</button></div>
+   ${paidSoFar(s)?`<p class="note" style="margin:-6px 0 8px">Paid so far: ${esc(partsText(s))}</p>`:''}`).join('')}</section>`:''}
   <div class="big"><div class="stat hero"><small>Sales today</small><strong>${peso(rev)}</strong></div>
   <div class="stat"><small>Cups</small><strong>${cups}</strong></div>
   <div class="stat"><small>Drink profit</small><strong style="color:var(--leaf)">${peso(rev-cost)}</strong></div>
@@ -598,7 +637,7 @@ function viewToday(){
 }
 function daySummary(){
   const now=new Date(),t=daySales(dkey(now)),rev=sum(t,s=>s.total),cost=sum(t,saleCost);
-  const byPay=paidOn(dkey(now)).reduce(addPay,{}),un=unpaidList();if(un.length)byPay['Still unpaid']=sum(un,s=>s.total);
+  const byPay=receivedOn(dkey(now)),un=unpaidList();if(un.length)byPay['Still unpaid']=sum(un,balance);
   return [`Kape'tbahay · ${now.toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric'})}`,
   `Sales: ${peso(rev)} (${sum(t,saleCups)} cups, ${t.length} orders)`,`Drink profit: ${peso(rev-cost)}`,
   ...Object.entries(byPay).map(([p,v])=>`${p}: ${peso(v)}`),...(dayWaste(dkey(now)).length?[`Waste: ${peso(sum(dayWaste(dkey(now)),w=>w.cost))}`]:[]),'Top: '+topItems(t).slice(0,3).map(r=>`${r.name} ×${r.qty}`).join(', ')].join('\n');
@@ -731,7 +770,7 @@ function monthStats(k){
   const stockBuys=sum(x.filter(e=>e.cat==='Stock purchase'),e=>e.amount),overhead=sum(x.filter(e=>e.cat!=='Stock purchase'),e=>e.amount);
   const billsDue=sum(Object.entries(D.bills),([c,v])=>Math.max(0,v-sum(x.filter(e=>e.cat===c),e=>e.amount)));
   const waste=sum(monthWaste(k),w=>w.cost);
-  return{s,x,rev,cogs,cups,waste,gross:rev-cogs,stockBuys,overhead,billsDue,net:rev-cogs-waste-overhead-billsDue,cash:rev-sum(s.filter(a=>a.unpaid),a=>a.total)-stockBuys-overhead,unpaid:sum(s.filter(a=>a.unpaid),a=>a.total)};
+  return{s,x,rev,cogs,cups,waste,gross:rev-cogs,stockBuys,overhead,billsDue,net:rev-cogs-waste-overhead-billsDue,cash:rev-sum(s,balance)-stockBuys-overhead,unpaid:sum(s,balance)};
 }
 function months(){const set=new Set(D.sales.map(s=>mkey(new Date(s.ts))).concat(D.exp.map(e=>mkey(new Date(e.ts)))));set.add(mkey(new Date()));return[...set].sort().reverse()}
 function viewReports(){
@@ -785,7 +824,7 @@ function viewReports(){
 }
 function exportCSV(kind){
   const k=reportMonth,m=monthStats(k),fn=`kapetbahay-${kind}-${k}.csv`;let rows;
-  if(kind==='daily'){const by={};for(const s of m.s){const dk=dkey(new Date(s.ts));const r=by[dk]||(by[dk]={orders:0,cups:0,rev:0,cost:0,Cash:0,GCash:0,Card:0,Unpaid:0});r.orders++;r.cups+=saleCups(s);r.rev+=s.total;r.cost+=saleCost(s);for(const[k,v]of Object.entries(payParts(s)))r[k]=(r[k]||0)+v;if(s.unpaid)r.Unpaid+=s.total}
+  if(kind==='daily'){const by={};for(const s of m.s){const dk=dkey(new Date(s.ts));const r=by[dk]||(by[dk]={orders:0,cups:0,rev:0,cost:0,Cash:0,GCash:0,Card:0,Unpaid:0});r.orders++;r.cups+=saleCups(s);r.rev+=s.total;r.cost+=saleCost(s);for(const[k,v]of Object.entries(payParts(s)))r[k]=(r[k]||0)+v;r.Unpaid+=balance(s)}
     rows=[['Date','Orders','Cups','Sales','Ingredient cost','Drink profit','Cash','GCash','Card','Unpaid'],...Object.keys(by).sort().map(d=>{const r=by[d];return[d,r.orders,r.cups,r.rev.toFixed(2),r.cost.toFixed(2),(r.rev-r.cost).toFixed(2),r.Cash.toFixed(2),r.GCash.toFixed(2),r.Card.toFixed(2),r.Unpaid.toFixed(2)]})]}
   else if(kind==='lines'){rows=[['Date','Time','Sale ID','Drink','Qty','Price','Line total','Ingredient cost','Payment']];for(const s of m.s)for(const i of s.items)rows.push([dkey(new Date(s.ts)),tm(s.ts),s.id,itemLabel(i),i.qty,i.price,i.price*i.qty,(i.cost*i.qty).toFixed(2),payText(s).replace(/₱/g,'')])}
   else if(kind==='drinks'){rows=[['Drink','Cups','Sales','Ingredient cost','Profit'],...topItems(m.s).map(r=>[r.name,r.qty,r.rev.toFixed(2),r.cost.toFixed(2),(r.rev-r.cost).toFixed(2)])]}
@@ -801,7 +840,7 @@ function menuSheet(){
   <p class="note">Change a price and it saves. Untick a drink to hide it from the Sell screen. Tap a name to add a photo, change its recipe or remove it.</p>
   <h3>Add-ons</h3>
   ${(D.addons||[]).map(a=>{const c=addCost(a);return`<div class="row"><input type="checkbox" data-aon="${esc(a.id)}" ${a.on?'checked':''} style="width:22px;min-height:22px" aria-label="Offer ${esc(a.name)}">
-   <button class="f" data-addonedit="${esc(a.id)}" style="border:0;background:none;text-align:left;padding:0">${esc(a.name)}<small>${a.for==='coffee'?'coffee drinks':'all drinks'} · cost ${peso(c)} · profit ${peso(a.price-c)}</small></button>
+   <button class="f" data-addonedit="${esc(a.id)}" style="border:0;background:none;text-align:left;padding:0">Extra ${esc(a.name)}<small>${a.for==='coffee'?'coffee drinks':'all drinks'} · per shot: cost ${peso(c)} · profit ${peso(a.price-c)}${a.pair?` · 2 shots ${peso(a.price2)}`:''}</small></button>
    <input data-aprice="${esc(a.id)}" inputmode="decimal" value="${a.price}" style="width:5.5em;text-align:right" aria-label="Price of ${esc(a.name)}"></div>`}).join('')}
   <button class="btn ghost wide" style="margin-top:8px" data-addonedit="new">+ Add new add-on</button>
   ${CATS.map(([c,l])=>`<h3>${l}</h3>${D.menu.filter(m=>m.cat===c).map(m=>{const co=costOf(m);return`<div class="row">
@@ -837,12 +876,14 @@ function addonSheet(id){
   const isNew=id==='new',a=isNew?{name:'',price:0,recipe:{},for:'all'}:addById(id);if(!a)return;
   const [ik,iq]=Object.entries(a.recipe)[0]||['',0];
   openSheet(`<h2>${isNew?'New add-on':esc(a.name)}<button class="btn sm ghost x" data-act="menu">Back</button></h2>
-  <label for="aname">Name on the button</label><input id="aname" value="${esc(a.name)}" placeholder="e.g. +Oat milk" ${isNew?'autofocus':''}>
-  <div class="two"><div><label for="apr">Price (₱)</label><input id="apr" inputmode="decimal" value="${a.price||''}"></div>
-  <div><label for="afor">Offer on</label><select id="afor"><option value="all" ${a.for==='all'?'selected':''}>All drinks</option><option value="coffee" ${a.for==='coffee'?'selected':''}>Coffee drinks only</option></select></div></div>
+  <label for="aname">Name</label><input id="aname" value="${esc(a.name)}" placeholder="e.g. Kahlúa" ${isNew?'autofocus':''}>
+  ${a.pair?`<div class="two"><div><label for="apr">Price for 1 shot (₱)</label><input id="apr" inputmode="decimal" value="${a.price||''}"></div><div><label for="apr2">Price for 2 shots (₱)</label><input id="apr2" inputmode="decimal" value="${a.price2||''}"></div></div><p class="note">Espresso is pulled as a double, so 3 shots = 2 shots + 1 shot (${peso(addPrice(a,3))}) and uses 2 doubles of beans.</p>`:''}
+  <div class="two">${a.pair?'':`<div><label for="apr">Price per shot (₱)</label><input id="apr" inputmode="decimal" value="${a.price||''}"></div>`}
+  <div><label for="amax">Most shots per cup</label><input id="amax" inputmode="numeric" value="${a.max||4}"></div>
+  </div><div class="two"><div><label for="afor">Offer on</label><select id="afor"><option value="all" ${a.for==='all'?'selected':''}>All drinks</option><option value="coffee" ${a.for==='coffee'?'selected':''}>Coffee drinks only</option></select></div></div>
   <div class="two"><div><label for="aing">Uses ingredient</label><select id="aing"><option value="">None</option>${D.ing.map(i=>`<option value="${esc(i.id)}" ${i.id===ik?'selected':''}>${esc(i.name)}</option>`).join('')}</select></div>
-  <div><label for="aqty">Amount</label><input id="aqty" inputmode="decimal" value="${iq||''}"></div></div>
-  <p class="note">"Coffee drinks" means every drink with espresso in its recipe. The ingredient amount comes out of stock with each add-on sold.</p>
+  <div><label for="aqty">${a.pair?'Amount per double':'Amount per shot'}</label><input id="aqty" inputmode="decimal" value="${iq||''}"></div></div>
+  <p class="note">"Coffee drinks" means every drink with espresso in its recipe. The amount comes out of stock for every shot sold.</p>
   <button class="btn pri wide" data-saveaddon="${isNew?'new':esc(a.id)}">${isNew?'Add':'Save'}</button>
   ${isNew?'':`<button class="btn ghost del wide" style="margin-top:10px" data-deladdon="${esc(a.id)}">Remove add-on</button>`}`);
 }
@@ -868,23 +909,22 @@ $('#cart').addEventListener('click',()=>{resetPay();checkoutSheet()});
 const val=id=>parseFloat(($(id)?.value||'').replace(/[^\d.]/g,''));
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-recipe]');if(!t)return;const ds=t.dataset;
-  if(ds.add){const l=cart.find(x=>x.mid===ds.add&&!x.adds.length);if(l)l.qty++;else cart.push({mid:ds.add,qty:1,adds:[]});if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){};render();return}
+  if(ds.add){const l=cart.find(x=>x.mid===ds.add&&!addKey(x.adds));if(l)l.qty++;else cart.push({mid:ds.add,qty:1,adds:{}});if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){};render();return}
   if(ds.cat){cat=ds.cat;render();return}
   if(ds.go){go(ds.go);return}
   if(ds.inc){const l=cart[+ds.inc];if(l)l.qty++;render();checkoutSheet();return}
   if(ds.dec){const l=cart[+ds.dec];if(l)l.qty--;mergeCart();render();checkoutSheet();return}
-  if(ds.addon){const l=cart[+ds.line],a=addById(ds.addon);if(!l||!a)return;
-    let adds=l.adds.includes(a.id)?l.adds.filter(x=>x!==a.id):[...l.adds.filter(x=>!(a.grp&&addById(x)?.grp===a.grp)),a.id];
-    if(l.qty>1){l.qty--;cart.push({mid:l.mid,qty:1,adds})}else l.adds=adds;
-    mergeCart();render();checkoutSheet();return}
+
   if(ds.addonedit){addonSheet(ds.addonedit);return}
   if(ds.saveaddon){const nm=$('#aname').value.trim(),pr=val('#apr');if(!nm){toast('Give it a name');return}if(!(pr>=0)){toast('Set a price');return}
     const ik=$('#aing').value,iq=val('#aqty'),recipe=ik&&iq>0?{[ik]:iq}:{};
-    if(ds.saveaddon==='new')D.addons.push({id:'a'+uid(),name:nm,price:pr,recipe,for:$('#afor').value,grp:'',on:true});
-    else{const a=addById(ds.saveaddon);Object.assign(a,{name:nm,price:pr,recipe,for:$('#afor').value})}
+    const mx=Math.max(1,Math.min(10,Math.round(val('#amax')||4)));
+    if(ds.saveaddon==='new')D.addons.push({id:'a'+uid(),name:nm.replace(/^\+\s*/,''),price:pr,recipe,for:$('#afor').value,max:mx,on:true});
+    else{const a=addById(ds.saveaddon);Object.assign(a,{name:nm.replace(/^\+\s*/,''),price:pr,recipe,for:$('#afor').value,max:mx});if(a.pair){const p2=val('#apr2');if(p2>=0)a.price2=p2}}
     save();menuSheet();render();toast('Saved '+nm);return}
-  if(ds.deladdon){const ix=D.addons.findIndex(x=>x.id===ds.deladdon);if(ix>=0){const[a]=D.addons.splice(ix,1);cart.forEach(l=>l.adds=l.adds.filter(x=>x!==a.id));mergeCart();save();menuSheet();toast(a.name+' removed')}return}
+  if(ds.deladdon){const ix=D.addons.findIndex(x=>x.id===ds.deladdon);if(ix>=0){const[a]=D.addons.splice(ix,1);cart.forEach(l=>{if(l.adds)delete l.adds[a.id]});mergeCart();save();menuSheet();toast(a.name+' removed')}return}
   if(ds.pay){pay=ds.pay;tendered=0;repaint();if(pay==='Split'&&!splitCash)setTimeout(()=>$('#scash')?.focus(),60);return}
+  if(ds.ldm){laterName=$('#lname')?.value||'';laterMethod=ds.ldm;checkoutSheet();return}
   if(ds.scash){splitCash=+ds.scash;repaint();return}
   if(ds.srest){splitRest=ds.srest;repaint();return}
   if(ds.settle){resetPay();settleId=ds.settle;settleSheet();return}
@@ -945,6 +985,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='ldown'){const was=laterDown>0;laterDown=parseFloat(t.value)||0;const tot=cartTotal(),o=$('#lbal');if(o)o.textContent=peso(Math.max(0,tot-laterDown));const sb=$('[data-act=saveLater]');if(sb)sb.textContent=laterDown>0?'Save · balance '+peso(Math.max(0,tot-laterDown)):'Save as unpaid · '+peso(tot);if(was!==(laterDown>0)){laterName=$('#lname')?.value||'';const pos=t.selectionStart;checkoutSheet();const n=$('#ldown');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}}
   if(t.id==='wasteIn'){const pv=$('#wastePrev');if(pv)pv.innerHTML=wastePreview(t.value)}
   if(t.id==='scash'){splitCash=parseFloat(t.value)||0;const tot=curTotal(),o=$('#srest');if(o)o.textContent=splitCash>0&&splitCash<tot?peso(tot-splitCash):'–'}
   if(t.id==='tend'){tendered=parseFloat(t.value)||0;const tot=curTotal(),c=$('#chg');if(c){c.textContent=tendered?peso(tendered-tot):'–';c.className=tendered&&tendered<tot?'neg':''}}
@@ -956,11 +997,13 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='rmonth'){reportMonth=t.value;render()}
+  if(t.dataset.addsel){const l=cart[+t.dataset.line];if(!l)return;const adds={...(l.adds||{}),[t.dataset.addsel]:+t.value};if(!+t.value)delete adds[t.dataset.addsel];
+    if(l.qty>1){l.qty--;cart.push({mid:l.mid,qty:1,adds})}else l.adds=adds;mergeCart();render();checkoutSheet()}
   if(t.id==='rphoto'&&t.files[0]){const id=t.dataset.for,m=id==='new'?draft:D.menu.find(x=>x.id===id);if(!m)return;
     resizePhoto(t.files[0]).then(url=>{readRecipeForm(m);m.photo=url;if(id!=='new')save();recipeSheet(id);render();toast('Photo added')}).catch(()=>toast("Couldn't read that photo, try a JPG or PNG"))}
   if(t.id==='radd'&&t.value){const id=t.dataset.addto,m=id==='new'?draft:D.menu.find(x=>x.id===id);if(m){readRecipeForm(m);m.recipe[t.value]=m.recipe[t.value]||1;recipeSheet(id)}}
   if(t.id==='merge'&&t.files[0]){t.files[0].text().then(txt=>{const d=JSON.parse(txt);if(!d||!Array.isArray(d.sales))throw 0;const hs=new Set(D.sales.map(x=>x.id)),hx=new Set(D.exp.map(x=>x.id));let ns=0,nx=0;
-    let np=0;for(const x of d.sales){if(!hs.has(x.id)){applyStock(x,-1);D.sales.push(x);ns++}else if(!x.unpaid){const o=D.sales.find(y=>y.id===x.id);if(o&&o.unpaid){Object.assign(o,x);delete o.unpaid;np++}}}
+    let np=0;for(const x of d.sales){if(!hs.has(x.id)){applyStock(x,-1);D.sales.push(x);ns++}else{const o=D.sales.find(y=>y.id===x.id);if(o&&o.unpaid&&(!x.unpaid||(x.receipts||[]).length>(o.receipts||[]).length)){Object.assign(o,x);if(!x.unpaid){delete o.unpaid;np++}}}}
     for(const x of(d.exp||[]))if(!hx.has(x.id)){D.exp.push(x);nx++}
     {const hw=new Set(D.waste.map(w=>w.id));for(const w of(d.waste||[]))if(!hw.has(w.id)&&Array.isArray(w.parts)){wasteApply(w,-1);D.waste.push(w)}}
     D.sales.sort((a,b)=>a.ts-b.ts);save();render();toast(`Added ${ns} sales and ${nx} expenses from the other phone${np?`, ${np} marked paid`:''}`)}).catch(()=>toast("That file is not a Kape'tbahay backup"));t.value=''}
