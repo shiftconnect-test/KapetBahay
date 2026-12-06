@@ -147,6 +147,11 @@ input,select{width:100%;font-size:16px;border:1.5px solid var(--line);border-rad
 .wrow b{white-space:nowrap}
 .wrow.bad{color:var(--ber)}
 .wrow.tot{border-bottom:0;font-weight:700}
+#syncSt{font-size:12px;opacity:.9}
+#syncSt.ok{color:#7be3a6}#syncSt.wait{color:var(--man)}#syncSt.bad{color:#ff9aa8}
+.cfgta{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+.steps{margin:6px 0 0;padding-left:20px;font-size:14px}.steps li{margin:4px 0}
+.steps code{background:var(--pan);padding:1px 5px;border-radius:5px;font-size:13px}
 .line{border-bottom:1px solid var(--line);padding-bottom:10px}
 .adds{display:flex;flex-wrap:wrap;gap:6px}
 .adds:has(.addsel){display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
@@ -197,7 +202,7 @@ input,select{width:100%;font-size:16px;border:1.5px solid var(--line);border-rad
 <body>
 <header>
   <h1>Kape'<span>tbahay</span></h1>
-  <div class="meta"><div id="hdrDate"></div><div id="hdrToday"></div></div>
+  <div class="meta"><div id="hdrDate"></div><div id="hdrToday"></div><div id="syncSt" hidden></div></div>
 </header>
 <main id="main"><div class="wrap" id="view"><p class="empty">Loading the register…</p></div></main>
 <button class="cart" id="cart" hidden><span class="n" id="cartN">0</span><span class="t">Tap to charge</span><span class="tot" id="cartT">₱0</span></button>
@@ -355,7 +360,8 @@ function load(){
   if(migrateAddons())save();
   if(!Array.isArray(D.waste)){D.waste=[];save()}
 }
-function save(){try{ls&&ls.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone, storage is full or blocked')}}
+function saveLocal(){try{ls&&ls.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone, storage is full or blocked')}}
+function save(){saveLocal();if(typeof pushDiff==='function')pushDiff()}
 
 /* ---------- costing ---------- */
 const ingById=(id,d=D)=>d.ing.find(i=>i.id===id);
@@ -815,11 +821,13 @@ function viewReports(){
   <div class="btns"><button class="btn pri" data-exp="daily">Daily summary</button><button class="btn pri" data-exp="lines">Every sale</button><button class="btn pri" data-exp="drinks">Drinks ranked</button><button class="btn pri" data-exp="expenses">Expenses</button><button class="btn pri" data-exp="stock">Stock count</button><button class="btn pri" data-exp="waste">Waste</button></div>
   <h3>Menu and settings</h3>
   <div class="btns"><button class="btn ghost" data-act="menu">Menu and prices</button><button class="btn ghost" data-act="bills">Monthly bills and goal</button></div>
+  <h3>Sync between phones</h3>
+  <div id="syncBox">${syncBoxHTML()}</div>
   <h3>Backup</h3>
-  <p class="note">Everything is saved only in this phone's browser. Save a backup file every week so a cleared browser or a lost phone doesn't wipe your records.</p>
-  <h3>Two phones</h3>
+  <p class="note">${syncOn?'Sync is on, so your records are also saved online. A backup file every month is still a good extra copy.':"Everything is saved only in this phone's browser. Save a backup file every week so a cleared browser or a lost phone doesn't wipe your records."}</p>
+  ${syncOn?`<div class="btns" style="margin-bottom:12px"><label class="btn ghost" style="margin:0;color:var(--ink);display:inline-flex;align-items:center">Add sales from a backup file<input type="file" id="merge" accept=".json,application/json" hidden></label></div>`:`<h3>Two phones without sync</h3>
   <p class="note">Each phone keeps its own records. At closing, the second phone taps Save backup file and sends it to the main phone (Messenger, Viber, email). On the main phone, tap Add sales from another phone: its sales and expenses are added once, never twice, and stock goes down for the drinks it sold. Do restocking and menu changes on the main phone.</p>
-  <div class="btns" style="margin-bottom:12px"><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center">Add sales from another phone<input type="file" id="merge" accept=".json,application/json" hidden></label></div>
+  <div class="btns" style="margin-bottom:12px"><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center">Add sales from another phone<input type="file" id="merge" accept=".json,application/json" hidden></label></div>`}
   <div class="btns"><button class="btn acc" data-act="backup">Save backup file</button><label class="btn ghost" style="margin:0;color:var(--ink);display:inline-flex;align-items:center">Restore backup<input type="file" id="restore" accept=".json,application/json" hidden></label><button class="btn ghost del" data-act="wipe">Erase all data</button></div>`;
 }
 function exportCSV(kind){
@@ -979,8 +987,8 @@ document.addEventListener('click',e=>{
     case'bills':billsSheet();break;
     case'saveBills':for(const inp of document.querySelectorAll('[data-bill]')){const v=parseFloat(inp.value);if(v>=0)D.bills[inp.dataset.bill]=v}const gv=parseFloat($('#goalIn').value);D.goal=gv>0?gv:0;save();closeSheet();render();toast('Bills and goal saved');break;
     case'backup':saveFile(`kapetbahay-backup-${dkey(new Date())}.json`,JSON.stringify(D));break;
-    case'wipe':openSheet(`<h2>Erase everything?</h2><p>This deletes every sale, expense and stock count on this phone. Save a backup first if you might need it.</p><div class="btns"><button class="btn ghost" data-act="close">Keep my data</button><button class="btn pri" style="background:var(--ber)" data-act="wipeYes">Erase all</button></div>`);break;
-    case'wipeYes':D=freshData();save();cart=[];closeSheet();render();toast('All data erased');break;
+    case'wipe':openSheet(`<h2>Erase everything?</h2><p>This deletes every sale, expense and stock count on this phone. Save a backup first if you might need it.${syncOn?' Sync will be signed out on this phone first, so the shop data online stays safe.':''}</p><div class="btns"><button class="btn ghost" data-act="close">Keep my data</button><button class="btn pri" style="background:var(--ber)" data-act="wipeYes">Erase all</button></div>`);break;
+    case'wipeYes':if(syncOn){stopSync(true);toast('Signed out of sync. The shop data online is not touched.')}D=freshData();saveLocal();cart=[];closeSheet();render();toast('All data on this phone erased');break;
   }
 });
 document.addEventListener('input',e=>{
@@ -1008,11 +1016,122 @@ document.addEventListener('change',e=>{
     {const hw=new Set(D.waste.map(w=>w.id));for(const w of(d.waste||[]))if(!hw.has(w.id)&&Array.isArray(w.parts)){wasteApply(w,-1);D.waste.push(w)}}
     D.sales.sort((a,b)=>a.ts-b.ts);save();render();toast(`Added ${ns} sales and ${nx} expenses from the other phone${np?`, ${np} marked paid`:''}`)}).catch(()=>toast("That file is not a Kape'tbahay backup"));t.value=''}
   if(t.dataset.price||t.dataset.mon)render();
-  if(t.id==='restore'&&t.files[0]){const f=t.files[0];f.text().then(txt=>{const d=JSON.parse(txt);if(!d||!Array.isArray(d.sales)||!Array.isArray(d.menu))throw 0;D=d;save();render();toast(`Restored ${d.sales.length} sales`)}).catch(()=>toast('That file is not a Kape\'tbahay backup'))}
+  if(t.id==='restore'&&t.files[0]&&syncOn){toast('Sync is on: use Add sales from another phone to bring in a backup');t.value=''}
+  else if(t.id==='restore'&&t.files[0]){const f=t.files[0];f.text().then(txt=>{const d=JSON.parse(txt);if(!d||!Array.isArray(d.sales)||!Array.isArray(d.menu))throw 0;D=d;save();render();toast(`Restored ${d.sales.length} sales`)}).catch(()=>toast('That file is not a Kape\'tbahay backup'))}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wasteIn'){e.preventDefault();logWaste()}if(e.key==='Enter'&&e.target.id==='tend'){settleId?settle():completeSale()}});
 
+/* ---------- SYNC (Firebase, the shop's own account) ---------- */
+const SYNC_KEY='kapetbahay-sync-v1',FBV='10.12.2',COLS=['sales','exp','waste','menu','addons'];
+let SY={cfg:null,email:''};try{SY=JSON.parse(ls&&ls.getItem(SYNC_KEY))||SY}catch(e){}
+const saveSY=()=>{try{ls&&ls.setItem(SYNC_KEY,JSON.stringify(SY))}catch(e){}};
+let syncOn=false,root=null,unsubs=[],pending=0,syncMsg='',syncState=SY.cfg?'connecting':'off',renderWanted=false,fbReady=null;
+const blank=()=>({sales:{},exp:{},waste:{},menu:{},addons:{},ing:{},settings:''});
+let sent=blank();
+const clean=x=>JSON.parse(JSON.stringify(x));
+function setSync(st,msg){syncState=st;syncMsg=msg||'';const el=$('#syncSt');if(el){const t={off:'',connecting:'Connecting…',signedout:'Sync: signed out',syncing:'Syncing…',ok:'● Synced',offline:'● Offline, will sync',error:'Sync problem'}[st]||'';el.hidden=!t;el.textContent=t;el.className=st==='ok'?'ok':st==='error'||st==='signedout'?'bad':'wait'}
+  const box=$('#syncBox');if(box)box.innerHTML=syncBoxHTML()}
+function syncBoxHTML(){
+  if(!SY.cfg)return `<p class="note">Right now each phone keeps its own records. Turn on sync and both phones share the same sales, stock, expenses, waste and menu within seconds. It uses a free Firebase account of your own, and it keeps working offline.</p><button class="btn pri" data-act="syncSetup">Set up sync</button>`;
+  if(syncOn)return `<div class="row"><div class="f"><b>${syncState==='ok'?'Synced':syncState==='offline'?'Offline, changes will sync when back online':'Syncing…'}</b><small>Signed in as ${esc(SY.email||'')}</small></div></div><div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="syncOut">Sign out on this phone</button></div>`;
+  return `<p class="note">${syncState==='error'?'<b style="color:var(--ber)">'+esc(syncMsg||'Sync could not start.')+'</b> ':''}Sync is set up but this phone is not signed in.</p><div class="btns"><button class="btn pri" data-act="syncSetup">Sign in</button><button class="btn ghost" data-act="syncForget">Remove sync settings</button></div>`;
+}
+function parseCfg(txt){const o={};for(const k of['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId']){const m=new RegExp(k+'\\s*["\']?\\s*:\\s*["\']([^"\']+)["\']').exec(txt);if(m)o[k]=m[1]}return o.apiKey&&o.projectId&&o.appId&&o.authDomain?o:null}
+function syncSheet(){
+  openSheet(`<h2>Sync between phones<button class="btn sm ghost x" data-act="close">Close</button></h2>
+  ${SY.cfg?'':`<p class="note" style="margin-top:0">Do the Firebase steps from the instructions first, then paste the <b>firebaseConfig</b> block here. It's the same on both phones.</p>
+  <label for="cfgIn">Firebase config</label><textarea id="cfgIn" class="cfgta" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  …&#10;};"></textarea>`}
+  <label for="syEmail">Shop email</label><input id="syEmail" type="email" autocomplete="username" value="${esc(SY.email||'')}" placeholder="the email in your Firestore rules">
+  <label for="syPass">Password</label><input id="syPass" type="password" autocomplete="current-password" placeholder="at least 6 characters">
+  <p class="note">Use the same email and password on both phones. The first time, tap <b>Create shop account</b> on one phone; after that, always <b>Sign in</b>.</p>
+  <div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="syncCreate">Create shop account</button><button class="btn pri" style="flex:1" data-act="syncSignIn">Sign in</button></div>
+  ${D.sample?'<p class="note" style="color:var(--ber)">Tap Start fresh on the Sell screen first, so sample sales are not uploaded.</p>':''}`);
+}
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
+function loadFirebase(){
+  if(fbReady)return fbReady;
+  fbReady=(async()=>{for(const f of['app','auth','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${f}-compat.js`);
+    if(!firebase.apps.length)firebase.initializeApp(SY.cfg);
+    const db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
+    root=db.collection('shops').doc('main');
+    firebase.auth().onAuthStateChanged(u=>{if(u){SY.email=u.email||SY.email;saveSY();connect()}else{stopSync(false);setSync('signedout')}});
+    return true})();
+  fbReady.catch(()=>{fbReady=null;setSync('error','Could not reach Firebase. Check the internet and reopen the app.')});
+  return fbReady;
+}
+const authMsg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email yet. Tap Create shop account first.','auth/email-already-in-use':'That account already exists. Tap Sign in instead.','auth/weak-password':'Password needs at least 6 characters.','auth/invalid-email':'That email looks wrong.','auth/network-request-failed':'No internet. Try again when online.','auth/operation-not-allowed':'Turn on Email/Password in Firebase Authentication first.','auth/invalid-api-key':'The Firebase config looks wrong. Paste it again.'}[e&&e.code]||(e&&e.message)||'Something went wrong.');
+async function syncAuth(create){
+  if(D.sample){toast('Tap Start fresh on the Sell screen first');return}
+  if(!SY.cfg){const c=parseCfg($('#cfgIn')?.value||'');if(!c){toast('Paste the whole firebaseConfig block from Firebase');return}SY.cfg=c;saveSY()}
+  const email=($('#syEmail')?.value||'').trim(),pw=$('#syPass')?.value||'';if(!email||pw.length<6){toast('Enter the shop email and a password of 6+ characters');return}
+  setSync('connecting');toast('Connecting…');
+  try{await loadFirebase();const a=firebase.auth();create?await a.createUserWithEmailAndPassword(email,pw):await a.signInWithEmailAndPassword(email,pw);SY.email=email;saveSY();closeSheet()}
+  catch(e){setSync('error',authMsg(e));toast(authMsg(e))}
+}
+async function connect(){
+  if(syncOn)return;setSync('syncing');
+  try{
+    const st=await root.collection('meta').doc('settings').get();
+    const cloud={};for(const c of[...COLS,'ing']){const q=await root.collection(c).get();cloud[c]=q.docs.map(d=>d.data())}
+    sent=blank();
+    if(!st.exists){ /* first phone: this phone's data becomes the shop's data */ }
+    else{
+      D.menu=cloud.menu;D.addons=cloud.addons;D.ing=cloud.ing;const sd=st.data()||{};if(sd.bills)D.bills=sd.bills;D.goal=sd.goal||0;
+      for(const i of cloud.ing)sent.ing[i.id]={...i};
+      for(const c of COLS)for(const x of cloud[c])sent[c][x.id]=JSON.stringify(x);
+      sent.settings=JSON.stringify({bills:D.bills,goal:D.goal||0});
+      for(const c of['sales','exp','waste']){const ids=new Set(cloud[c].map(x=>x.id));const mine=(D[c]||[]).filter(x=>!ids.has(x.id));
+        if(c==='sales')mine.forEach(x=>applyStock(x,-1));if(c==='waste')mine.forEach(w=>wasteApply(w,-1));
+        D[c]=[...cloud[c],...mine]}
+      D.sales.sort((a,b)=>a.ts-b.ts);
+    }
+    syncOn=true;save();subscribe();setSync(navigator.onLine?'ok':'offline');render();
+    toast(st.exists?'Sync on: this phone now shares the shop data':'Sync on: this phone\'s data is now online');
+  }catch(e){syncOn=false;setSync('error',e&&e.code==='permission-denied'?'Firebase refused access. Check that the email in the Firestore rules matches.':'Could not sync: '+(e&&e.message||e))}
+}
+function subscribe(){
+  unsubs.forEach(u=>u());unsubs=[];
+  for(const c of[...COLS,'ing'])unsubs.push(root.collection(c).onSnapshot(snap=>{let ch=false;
+    for(const x of snap.docChanges()){const id=x.doc.id,arr=D[c],ix=arr.findIndex(y=>y.id===id);
+      if(x.type==='removed'){if(ix>=0){arr.splice(ix,1);ch=true}delete sent[c][id]}
+      else{const d=x.doc.data();if(c==='ing')sent.ing[id]={...d};else{const j=JSON.stringify(d);if(sent[c][id]===j&&ix>=0)continue;sent[c][id]=j}
+        if(ix>=0)arr[ix]=d;else arr.push(d);ch=true}}
+    if(ch){if(c==='sales')D.sales.sort((a,b)=>a.ts-b.ts);saveLocal();wantRender()}},e=>setSync('error','Sync stopped: '+(e&&e.message||e))));
+  unsubs.push(root.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists)return;const sd=d.data()||{},j=JSON.stringify({bills:sd.bills||D.bills,goal:sd.goal||0});if(j===sent.settings)return;sent.settings=j;if(sd.bills)D.bills=sd.bills;D.goal=sd.goal||0;saveLocal();wantRender()}));
+}
+function wantRender(){renderWanted=true;flushRender()}
+function flushRender(){if(!renderWanted)return;const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;renderWanted=false;render()}
+setInterval(flushRender,1500);document.addEventListener('focusout',()=>setTimeout(flushRender,200));
+function pushDiff(){
+  if(!syncOn||!root)return;const FV=firebase.firestore.FieldValue,ops=[];
+  for(const c of COLS){const seen=new Set();for(const x of D[c]||[]){if(!x||!x.id)continue;seen.add(x.id);const j=JSON.stringify(x);if(sent[c][x.id]!==j){ops.push(b=>b.set(root.collection(c).doc(x.id),clean(x)));sent[c][x.id]=j}}
+    for(const id in sent[c])if(!seen.has(id)){ops.push(b=>b.delete(root.collection(c).doc(id)));delete sent[c][id]}}
+  const seenI=new Set();
+  for(const i of D.ing){seenI.add(i.id);const prev=sent.ing[i.id],ref=root.collection('ing').doc(i.id);
+    if(!prev){ops.push(b=>b.set(ref,clean(i)));sent.ing[i.id]={...i};continue}
+    const{onHand,...rest}=i,{onHand:pOn,...pRest}=prev;
+    if(JSON.stringify(rest)!==JSON.stringify(pRest))ops.push(b=>b.set(ref,clean(rest),{merge:true}));
+    const dl=Math.round(((+onHand||0)-(+pOn||0))*100)/100;if(dl)ops.push(b=>b.set(ref,{onHand:FV.increment(dl)},{merge:true}));
+    sent.ing[i.id]={...i}}
+  for(const id in sent.ing)if(!seenI.has(id)){ops.push(b=>b.delete(root.collection('ing').doc(id)));delete sent.ing[id]}
+  const stj=JSON.stringify({bills:D.bills,goal:D.goal||0});if(sent.settings!==stj){ops.push(b=>b.set(root.collection('meta').doc('settings'),{bills:clean(D.bills),goal:D.goal||0,updated:Date.now()}));sent.settings=stj}
+  if(!ops.length)return;
+  const db=firebase.firestore();
+  for(let k=0;k<ops.length;k+=400){const b=db.batch();ops.slice(k,k+400).forEach(f=>f(b));pending++;setSync(navigator.onLine?'syncing':'offline');
+    b.commit().then(()=>{pending--;if(!pending)setSync('ok')}).catch(e=>{pending--;setSync('error','Could not save online: '+(e&&e.message||e))})}
+}
+function stopSync(signOut){syncOn=false;unsubs.forEach(u=>u());unsubs=[];sent=blank();if(signOut&&window.firebase&&firebase.apps.length)firebase.auth().signOut().catch(()=>{});setSync(SY.cfg?'signedout':'off')}
+window.addEventListener('online',()=>{if(syncOn&&!pending)setSync('ok')});
+window.addEventListener('offline',()=>{if(syncOn)setSync('offline')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='syncSetup')syncSheet();
+  else if(a==='syncSignIn')syncAuth(false);
+  else if(a==='syncCreate')syncAuth(true);
+  else if(a==='syncOut'){stopSync(true);render();toast('Signed out of sync on this phone. Its data stays here.')}
+  else if(a==='syncForget'){stopSync(true);SY={cfg:null,email:''};saveSY();setSync('off');render()}});
+
 load();render();
+if(SY.cfg){setSync('connecting');loadFirebase()}
 setInterval(header,60000);
 }
 </script>
