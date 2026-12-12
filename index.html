@@ -61,7 +61,18 @@ button,label.btn{touch-action:manipulation}
 .tile b{font-size:16px;font-weight:600;line-height:1.2}
 .tile .pr{font-size:20px;font-weight:700;white-space:nowrap}
 .tile .mg{font-size:13px;color:var(--sub);white-space:nowrap}
-.tile .q{position:absolute;top:8px;right:8px;background:var(--man);color:var(--manInk);font-weight:700;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-size:15px;padding:0 7px}
+.tile .q{position:absolute;top:44px;right:8px;background:var(--man);color:var(--manInk);font-weight:700;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-size:15px;padding:0 7px}
+.tile{-webkit-touch-callout:none}.tile img{pointer-events:none}
+.tile:not(.has-ph) b{padding-right:26px}
+.tile .inf{position:absolute;top:7px;right:7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 700 15px/1 Georgia,serif;color:var(--sub);background:color-mix(in srgb,var(--bg) 75%,transparent);border:1px solid var(--line);z-index:1}
+.tile .inf::before{content:"";position:absolute;inset:-8px}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) auto 4.6em;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:baseline}
+.irow span:nth-child(2){color:var(--sub);white-space:nowrap}
+.irow .c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.irow.pk{color:var(--sub);font-size:14px}
+.isum{display:flex;justify-content:space-between;gap:10px;margin:14px 0 6px;font-size:14px;color:var(--sub)}
+.isum b{display:block;font-size:20px;color:var(--ink)}
+.isum .p b{color:var(--leaf)}
 .tile.cat-liq{background:color-mix(in srgb,var(--ber) 13%,var(--pan))}
 .tile.cat-mat{background:color-mix(in srgb,var(--leaf) 13%,var(--pan))}
 .tile.cat-nc{background:color-mix(in srgb,#e85d9a 12%,var(--pan))}
@@ -273,7 +284,7 @@ const ING0=[
 ['straw','Straw','pc',100,100,'pack of 100',260,60],
 ['ice','Ice','cup',130,390,'3 sacks (≈ 1 week)',95,40]];
 const mix=(...os)=>{const r={};for(const o of os)for(const k in o)r[k]=(r[k]||0)+o[k];return r};
-const SET={cup16:1,straw:1,ice:1},SHOT={beans:18.5},MILK={milk:200},FOAM={whip:30,milk:20};
+const SET={cup16:1,straw:1,ice:1},SHOT={beans:18.5},MILK={milk:200},FOAM={whip:30,milk:20},CFOAM=mix(FOAM,{van:10});
 const LAT=mix(SHOT,MILK,SET),NC=mix(MILK,SET),MAT=mix({mat:4},MILK,SET);
 // [id, name, category, price, recipe]
 const MENU0=[
@@ -289,12 +300,12 @@ const MENU0=[
 ['dml','Dirty Milo Latte','coffee',150,mix(LAT,{milo:30})],
 ['mkl','Milo Kick Latte','coffee',160,mix(LAT,{milo:35})],
 ['bisl','Biscoff Latte','coffee',200,mix(LAT,{bis:30})],
-['cspa','Spanish Cloud','cloud',160,mix(LAT,{cond:50},FOAM)],
-['cvan','Vanilla Cloud','cloud',180,mix(LAT,{van:40},FOAM)],
-['ccar','Caramel Cloud','cloud',180,mix(LAT,{car:40},FOAM)],
-['cscar','Salted Caramel Cloud','cloud',180,mix(LAT,{scar:40},FOAM)],
-['chaz','Hazelnut Cloud','cloud',180,mix(LAT,{haz:40},FOAM)],
-['cwc','White Choco Cloud','cloud',190,mix(LAT,{wc:50},FOAM)],
+['cspa','Spanish Cloud','cloud',160,mix(LAT,{cond:50},CFOAM)],
+['cvan','Vanilla Cloud','cloud',180,mix(LAT,{van:40},CFOAM)],
+['ccar','Caramel Cloud','cloud',180,mix(LAT,{car:40},CFOAM)],
+['cscar','Salted Caramel Cloud','cloud',180,mix(LAT,{scar:40},CFOAM)],
+['chaz','Hazelnut Cloud','cloud',180,mix(LAT,{haz:40},CFOAM)],
+['cwc','White Choco Cloud','cloud',190,mix(LAT,{wc:50},CFOAM)],
 ['nstr','Strawberry Milk','noncoffee',90,mix(NC,{sjam:50})],
 ['nman','Mango Milk','noncoffee',90,mix(NC,{mjam:50})],
 ['ncnc',"Cookies 'n Cream",'noncoffee',100,mix(NC,{oreo:25})],
@@ -308,8 +319,12 @@ const MENU0=[
 ['matc','Matcha Cloud','matcha',200,mix(MAT,FOAM)],
 ['matm','Matcha Mango','matcha',200,mix(MAT,{mjam:40})],
 ['mate','Matcha Espresso','matcha',220,mix(MAT,SHOT)],
-['rosa','Kape Rosa','liqueur',260,mix({sjam:40,teq:45,milk:220,whip:30},SHOT,SET)],
-['bail','Kape Bailey','liqueur',260,mix({wc:40,bai:45,milk:220,whip:30,van:10,cocoa:1},SHOT,SET)]];
+['rosa','Kape Rosa','liqueur',260,mix({teq:45,milk:200,sjam:40,whip:30},SHOT,SET)], // 180 g milk + 20 g in foam; jam 30 g + 10 g in foam
+['bail','Kape Bailey','liqueur',260,mix({bai:45,milk:200,wc:35,whip:30},SHOT,SET)]]; // 180 g milk + 20 g in foam; white choco 30 g + 5 g in foam
+// recipes confirmed by the owner (Dec 2026); applied once to saved and synced menus, later edits are kept
+const RECIPE_V=2,RECIPE_IDS=['vanl','carl','scl','hazl','wcl','nwc','ncar','nscar','cspa','cvan','ccar','cscar','chaz','cwc','rosa','bail'];
+function migrateRecipes(){let ch=false;for(const id of RECIPE_IDS){const m=(D.menu||[]).find(x=>x.id===id),d=MENU0.find(x=>x[0]===id);if(!m||!d||(m.rv||0)>=RECIPE_V)continue;
+  m.recipe={...d[4]};for(const k in m.recipe)if(!D.ing.some(i=>i.id===k))delete m.recipe[k];m.rv=RECIPE_V;ch=true}return ch}
 // add-ons: [id, name, price, recipe, for ('coffee' = drinks with espresso, 'all'), group (only one per group)]
 // add-ons are counted in shots. pair:true = espresso: priced and pulled as doubles (price = 1 shot, price2 = 2 shots)
 const ADD0=[{id:'xshot',name:'Espresso',price:40,price2:60,pair:true,recipe:{beans:18.5},for:'coffee',max:4},
@@ -332,7 +347,7 @@ const XCATS=['Stock purchase','Rent','Electricity','Water','Supplies','Repairs',
 function freshData(){
   return{v:1,sample:false,
     ing:ING0.map(([id,name,unit,packSize,packPrice,packLabel,onHand,low])=>({id,name,unit,packSize,packPrice,packLabel,onHand,low})),
-    menu:MENU0.map(([id,name,cat,price,recipe])=>({id,name,cat,price,recipe:{...recipe},on:true})),
+    menu:MENU0.map(([id,name,cat,price,recipe])=>({id,name,cat,price,recipe:{...recipe},on:true,rv:RECIPE_V})),
     addons:addDefaults(),sales:[],exp:[],waste:[],
     bills:{Rent:3000,Electricity:550,Water:100}};
 }
@@ -369,6 +384,7 @@ function load(){
   if(raw){try{D=JSON.parse(raw)}catch(e){D=null}}
   if(!D||!D.menu){D=seed(freshData());save()}
   if(migrateAddons())save();
+  if(migrateRecipes())save();
   if(!Array.isArray(D.waste)){D.waste=[];save()}
 }
 function saveLocal(){try{ls&&ls.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone, storage is full or blocked')}}
@@ -476,8 +492,31 @@ function viewSell(){
 const empty='<p class="empty">No drinks in this category. Turn some on under Reports, Menu and prices.</p>';
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
 function tile(m){const c=costOf(m),q=sum(cart.filter(l=>l.mid===m.id),l=>l.qty),ph=okPhoto(m.photo);return`<button class="tile ${CATCLS[m.cat]||''}${ph?' has-ph':''}" data-add="${esc(m.id)}" aria-label="Add ${esc(m.name)}">
-    ${ph?`<img class="ph" src="${m.photo}" alt="">`:''}${q?`<span class="q">${q}</span>`:''}<span class="tx"><b>${esc(m.name)}</b>
+    ${ph?`<img class="ph" src="${m.photo}" alt="" draggable="false">`:''}<span class="inf" role="button" tabindex="0" data-info="${esc(m.id)}" aria-label="Ingredients of ${esc(m.name)}">i</span>${q?`<span class="q">${q}</span>`:''}<span class="tx"><b>${esc(m.name)}</b>
     <span><span class="pr">${peso(m.price)}</span><br><span class="mg">${c.missing.length?'cost needs a price':'profit '+peso(m.price-c.cost)}</span></span></span></button>`}
+const PACK=['cup16','hot8','straw','ice'];
+function infoSheet(id){
+  const m=D.menu.find(x=>x.id===id);if(!m)return;const co=costOf(m);
+  const ent=Object.entries(m.recipe).sort((a,b)=>PACK.includes(a[0])-PACK.includes(b[0]));
+  const rows=ent.map(([k,q])=>{const i=ingById(k),pk=PACK.includes(k),n=Math.round(q/9.25);
+    const nm=k==='beans'?`Espresso · ${n} shot${n===1?'':'s'}`:(i?i.name:k);
+    return`<div class="irow${pk?' pk':''}"><span>${esc(nm)}</span><span>${i?fmtQty(i,q):num(q)}</span><span class="c">${i&&i.packPrice>0?peso(q*unitCost(i)):'no price'}</span></div>`}).join('');
+  openSheet(`<h2>${esc(m.name)}<button class="btn sm ghost x" data-act="close">Close</button></h2>
+  ${rows||'<p class="empty">No recipe yet.</p>'}
+  <div class="isum"><span>Cost<b>${co.missing.length?'incomplete':peso(co.cost)}</b></span><span>Price<b>${peso(m.price)}</b></span><span class="p">Profit<b>${co.missing.length?'–':peso(m.price-co.cost)}</b></span></div>
+  <button class="btn sm ghost" data-recipe="${esc(m.id)}" style="margin-top:6px">Edit recipe</button>`);
+}
+{let lpT=0,lpXY=null,lpFired=false;const mn=$('#main'),stop=()=>clearTimeout(lpT);
+  document.addEventListener('pointerdown',()=>{lpFired=false},true);
+  mn.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile[data-add]');if(!t||e.target.closest('[data-info]'))return;lpXY=[e.clientX,e.clientY];stop();
+    lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){};infoSheet(t.dataset.add)},480)});
+  mn.addEventListener('pointerup',stop);mn.addEventListener('pointercancel',stop);
+  mn.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)stop()});
+  mn.addEventListener('contextmenu',e=>{if(e.target.closest('.tile'))e.preventDefault()});
+  document.addEventListener('click',e=>{const i=e.target.closest('[data-info]');
+    if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation();return}
+    if(i){e.preventDefault();e.stopPropagation();infoSheet(i.dataset.info)}},true);
+  document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('[data-info]');if(i&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();infoSheet(i.dataset.info)}},true);}
 function resizePhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{const side=Math.min(img.naturalWidth,img.naturalHeight),S=360,cv=document.createElement('canvas');cv.width=S;cv.height=S*3/4;
     const sw=side,sh=side*3/4,sx=(img.naturalWidth-sw)/2,sy=(img.naturalHeight-sh)/2;cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
@@ -1099,7 +1138,7 @@ document.addEventListener('change',e=>{
     D.sales.sort((a,b)=>a.ts-b.ts);save();render();toast(`Added ${ns} sales and ${nx} expenses from the other phone${np?`, ${np} marked paid`:''}`)}).catch(()=>toast("That file is not a Kape'tbahay backup"));t.value=''}
   if(t.dataset.price||t.dataset.mon)render();
   if(t.id==='restore'&&t.files[0]&&syncOn){toast('Sync is on: use Add sales from another phone to bring in a backup');t.value=''}
-  else if(t.id==='restore'&&t.files[0]){const f=t.files[0];f.text().then(txt=>{const d=JSON.parse(txt);if(!d||!Array.isArray(d.sales)||!Array.isArray(d.menu))throw 0;D=d;save();render();toast(`Restored ${d.sales.length} sales`)}).catch(()=>toast('That file is not a Kape\'tbahay backup'))}
+  else if(t.id==='restore'&&t.files[0]){const f=t.files[0];f.text().then(txt=>{const d=JSON.parse(txt);if(!d||!Array.isArray(d.sales)||!Array.isArray(d.menu))throw 0;D=d;migrateRecipes();save();render();toast(`Restored ${d.sales.length} sales`)}).catch(()=>toast('That file is not a Kape\'tbahay backup'))}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wasteIn'){e.preventDefault();logWaste()}if(e.key==='Enter'&&e.target.id==='tend'){editId?saveEdit():settleId?settle():completeSale()}});
 
@@ -1158,7 +1197,7 @@ async function connect(){
     sent=blank();
     if(!st.exists){ /* first phone: this phone's data becomes the shop's data */ }
     else{
-      D.menu=cloud.menu;D.addons=cloud.addons;D.ing=cloud.ing;const sd=st.data()||{};if(sd.bills)D.bills=sd.bills;D.goal=sd.goal||0;
+      D.menu=cloud.menu;D.addons=cloud.addons;D.ing=cloud.ing;migrateRecipes();const sd=st.data()||{};if(sd.bills)D.bills=sd.bills;D.goal=sd.goal||0;
       for(const i of cloud.ing)sent.ing[i.id]={...i};
       for(const c of COLS)for(const x of cloud[c])sent[c][x.id]=JSON.stringify(x);
       sent.settings=JSON.stringify({bills:D.bills,goal:D.goal||0});
